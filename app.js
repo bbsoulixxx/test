@@ -90,3 +90,8 @@ $('q').oninput = () => {
 };
 $('q').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 library();
+// GitHub Pages отдаёт только файлы: поиск и музыка там не заработают
+if (location.hostname.endsWith('github.io')) {
+  $('q').disabled = true;
+  $('results').textContent = 'Нет сервера. Откройте плеер по адресу Render (onrender.com), см. README.';
+}
