@@ -3,34 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>E-music</title>
+<title>Lirix</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
-<body style="background:#131313;color:#fff">
+<body>
 <main>
   <section id="home">
-    <h1>Медиатека</h1>
-    <h2>Любимые треки</h2><div id="likes" class="list"></div>
-    <h2>Недавние</h2><div id="recent" class="list"></div>
+    <h1>Главная</h1>
+    <div id="hero" class="hero"></div>
+    <h2>Недавно играли</h2><div id="recent" class="hscroll"></div>
   </section>
   <section id="search" hidden>
     <h1>Поиск</h1>
-    <input id="q" type="search" placeholder="Что хотите послушать?" enterkeyhint="search">
-    <div id="results" class="list"></div>
+    <input id="q" type="search" placeholder="Трек или исполнитель" enterkeyhint="search">
+    <div id="results"></div>
+  </section>
+  <section id="library" hidden>
+    <h1>Медиатека</h1>
+    <h2>Любимые треки</h2><div id="likes"></div>
   </section>
 </main>
-<div id="mini" hidden><img id="miniArt" alt=""><div class="meta"><b id="miniTitle"></b><span id="miniArtist"></span></div><button id="miniPlay" aria-label="Играть или пауза">▶︎</button></div>
+
+<div id="mini" hidden>
+  <img id="miniArt" class="disc" alt="">
+  <div class="meta"><b id="miniTitle"></b><span id="miniArtist"></span></div>
+  <button id="miniPlay" class="icon" data-i="play" aria-label="Играть или пауза"></button>
+  <button id="miniNext" class="icon" data-i="next" aria-label="Дальше"></button>
+</div>
+
 <div id="full" hidden>
-  <button id="close" aria-label="Свернуть">⌄</button>
+  <div id="bg"></div>
+  <header><button id="close" class="icon" data-i="down" aria-label="Свернуть"></button><span>Сейчас играет</span><i></i></header>
   <img id="art" alt="">
-  <div class="row"><div class="meta"><b id="title"></b><span id="artist"></span></div><button id="like" aria-label="В любимые">♡</button></div>
+  <div class="row"><div class="meta"><b id="title"></b><span id="artist"></span></div><button id="like" class="icon" data-i="heart" aria-label="В любимые"></button></div>
   <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Перемотка">
   <div class="row time"><span id="cur">0:00</span><span id="dur">0:00</span></div>
-  <div class="row controls"><button id="prev" aria-label="Назад">⏮︎</button><button id="play" aria-label="Играть или пауза">▶︎</button><button id="next" aria-label="Дальше">⏭︎</button></div>
+  <div class="controls"><button id="prev" class="icon" data-i="prev" aria-label="Назад"></button><button id="play" class="icon" data-i="play" aria-label="Играть или пауза"></button><button id="next" class="icon" data-i="next" aria-label="Дальше"></button></div>
+  <h2>Очередь</h2><div id="queue"></div>
 </div>
-<nav><button data-tab="home" class="on">Главная</button><button data-tab="search">Поиск</button></nav>
+
+<nav>
+  <button data-tab="home" class="on"><span class="icon" data-i="home"></span>Главная</button>
+  <button data-tab="search"><span class="icon" data-i="search"></span>Поиск</button>
+  <button data-tab="library"><span class="icon" data-i="library"></span>Медиатека</button>
+</nav>
 <audio id="audio" playsinline></audio>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
