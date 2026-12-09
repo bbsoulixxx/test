@@ -29,7 +29,7 @@ function item(t, kind, onTap) {
   const title = document.createElement('b'), artist = document.createElement('span');
   b.className = kind; img.src = t.art; img.alt = ''; img.loading = 'lazy';
   title.textContent = t.title; artist.textContent = t.artist;
-  if (kind === 'card') b.append(img, title, artist);
+  if (kind.startsWith('card')) b.append(img, title, artist);
   else { m.className = 'meta'; m.append(title, artist); b.append(img, m); }
   b.onclick = onTap;
   return b;
@@ -66,13 +66,14 @@ function start(i) {
   audio.src = `/api/stream/${t.id}`;
   audio.play().catch(() => {});
   $('title').textContent = $('miniTitle').textContent = t.title;
+  $('artist').classList.remove('tapped');
   $('artist').textContent = $('miniArtist').textContent = t.artist;
   $('art').src = $('miniArt').src = t.art;
   icon($('like'), liked() ? 'heartFilled' : 'heart');
   $('seek').value = 0; $('seek').style.setProperty('--p', '0%'); $('cur').textContent = '0:00'; $('dur').textContent = time(t.duration);
   $('mini').hidden = false;
   recent = [t, ...recent.filter(x => x.id !== t.id)].slice(0, 20);
-  save('recent', recent); library(); drawQueue();
+  save('recent', recent); library(); drawQueue(); lyrics(t);
   $('full').style.setProperty('--art', `url("${t.art}")`);
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, artwork: t.art ? [{ src: t.art }] : [] });
@@ -92,6 +93,7 @@ $('miniNext').onclick = e => { e.stopPropagation(); start(pos + 1); };
 audio.onended = () => start(pos + 1);
 audio.onerror = () => $('artist').textContent = $('miniArtist').textContent = 'Не удалось загрузить трек';
 audio.ontimeupdate = () => {
+  syncLyrics();
   $('cur').textContent = time(audio.currentTime);
   $('seek').value = audio.currentTime / (audio.duration || queue[pos].duration) * 1000 || 0;
   $('seek').style.setProperty('--p', $('seek').value / 10 + '%');
@@ -107,13 +109,179 @@ $('like').onclick = () => {
   save('likes', likes); library();
 };
 $('mini').onclick = () => $('full').hidden = false;
-$('close').onclick = () => $('full').hidden = true;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' });
+const main = document.querySelector('main');
+let tab = 'home', stack = [], view = 0;
+
+async function closeFull() {
+  $('full').classList.add('out');
+  await wait(200);
+  $('full').hidden = true; $('full').classList.remove('out');
+}
+$('close').onclick = closeFull;
+
+// плавная смена экрана: гаснем, меняем содержимое, проявляемся
+async function fade(change) {
+  const id = ++view;
+  main.classList.add('out');
+  await wait(180);
+  if (id !== view) return;
+  change();
+  scrollTo(0, 0);
+  main.classList.remove('out');
+}
+function show() {
+  const page = stack[stack.length - 1];
+  ['home', 'search', 'library'].forEach(n => $(n).hidden = !!page || n !== tab);
+  $('detail').hidden = !page;
+  if (page) { page.node.refresh?.(); $('detail').replaceChildren(page.node); }
+  page ? tg?.BackButton?.show() : tg?.BackButton?.hide();
+}
+const back = () => fade(() => { stack.pop(); show(); });
+tg?.BackButton?.onClick(() => $('full').hidden ? back() : closeFull());
+
+function shelf(title, list, kind) {
+  if (!list?.length) return [];
+  const row = el('div', 'hscroll');
+  row.append(...list.map(x => item(
+    { art: x.art, title: x.name || x.title, artist: kind === 'artist' ? 'Исполнитель' : x.artist },
+    kind === 'artist' ? 'card round' : 'card', () => open(kind === 'artist' ? 'artist' : 'playlist', x.id))));
+  return [el('h2', '', title), row];
+}
+const SERVICES = { soundcloud: ['SoundCloud', '#ff5500'], yandex: ['Яндекс Музыка', '#ffcc00'], deezer: ['Deezer', '#a238ff'] };
+const compact = n => new Intl.NumberFormat('ru', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+const CHECK = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="m7 12.5 3.2 3.2L17 9" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CLOUD = '<svg viewBox="0 0 24 24" fill="#fff"><path d="M9 7v10h10a3.5 3.5 0 0 0 0-7h-.6A5 5 0 0 0 9 7ZM6 9v8h1.5V9ZM3 11v6h1.5v-6Z"/></svg>';
+
+function stat(service, count, label) {
+  const [name, color] = SERVICES[service], row = el('div', 'stat');
+  const dot = el('i'); dot.style.background = color;
+  row.append(dot, el('span', '', `${name}: ${compact(count)} ${label}`));
+  return row;
+}
+// карточка «Тебе понравилось» и отдельная страница с этими треками
+function likedBlock(artist) {
+  const box = el('div');
+  const mine = () => likes.filter(t => t.artist_id === artist.id || (!t.artist_id && t.artist === artist.name));
+  box.refresh = () => {
+    const list = mine();
+    if (!list.length) return box.replaceChildren();
+    const b = el('button', 'liked'), art = el('span', 'liked-art'), img = new Image(), mark = el('i'), m = el('span', 'meta');
+    img.src = artist.art; img.alt = ''; mark.innerHTML = CLOUD; art.append(img, mark);
+    m.append(el('b', '', 'Тебе понравилось'), el('span', '', `Треков: ${list.length} • ${artist.name}`));
+    b.append(art, m); b.onclick = () => openLiked(artist, mine);
+    box.replaceChildren(b);
+  };
+  box.refresh();
+  return box;
+}
+function openLiked(artist, mine) {
+  const node = el('div'), link = el('button', 'icon back');
+  icon(link, 'down'); link.setAttribute('aria-label', 'Назад'); link.onclick = back;
+  node.refresh = () => {
+    const tracks = mine(), list = el('div');
+    render(list, tracks, 'Здесь пока нет треков');
+    node.replaceChildren(link, head({ id: artist.id, title: 'Тебе понравилось', art: artist.art, artist: artist.name, artist_id: artist.id, album: false, tracks }, 'playlist'),
+      el('h2', '', 'Треки'), list);
+  };
+  node.refresh();
+  fade(() => { stack.push({ node }); show(); });
+}
+function releases(list) {
+  if (!list.length) return [];
+  const sorted = [...list].sort((a, b) => b.likes - a.likes);
+  const tabs = el('div', 'tabs'), row = el('div', 'hscroll');
+  const names = { all: 'All', album: 'Albums', single: 'Singles', ep: 'EPs' };
+  const pick = type => {
+    [...tabs.children].forEach(b => b.classList.toggle('on', b.dataset.type === type));
+    const shown = sorted.filter(x => type === 'all' || x.type === type);
+    row.replaceChildren(...shown.map(x => item({ art: x.art, title: x.title, artist: [x.year, names[x.type].replace(/s$/, '')].filter(Boolean).join(' • ') }, 'card', () => open('playlist', x.id))));
+    if (!shown.length) row.append(el('p', 'empty', 'Пока пусто'));
+    row.scrollLeft = 0;
+  };
+  tabs.append(...Object.entries(names).map(([type, label]) => {
+    const b = el('button', '', label); b.dataset.type = type; b.onclick = () => pick(type); return b;
+  }));
+  pick('all');
+  return [el('h2', '', 'Популярные релизы'), tabs, row];
+}
+function artistPage(data, list) {
+  const extra = el('div', 'stats');
+  extra.append(stat('soundcloud', data.followers, 'подписчиков'));
+  fetch(`/api/stats?name=${encodeURIComponent(data.name)}`).then(r => r.ok ? r.json() : [])
+    .then(all => extra.append(...all.map(s => stat(s.service, s.count, s.label)))).catch(() => {});
+  const top = el('div');
+  render(top, data.tracks.slice(0, 10), 'Здесь нет доступных треков');
+  return [head(data, 'artist'), extra, likedBlock(data), el('h2', '', 'Популярные треки'), top,
+    ...releases(data.albums), ...shelf('Плейлисты', data.playlists, 'playlist')];
+}
+function head(data, kind) {
+  const box = el('div', 'head' + (kind === 'artist' ? ' round' : ''));
+  const img = new Image(), play = el('button', 'pill', 'Слушать');
+  img.src = data.art; img.alt = '';
+  box.style.setProperty('--art', `url("${data.art}")`);
+  box.append(img);
+  if (data.verified) {
+    const badge = el('div', 'verified');
+    badge.innerHTML = CHECK;
+    badge.style.color = SERVICES.soundcloud[1];
+    badge.append(el('span', '', 'Подтверждено SoundCloud'));
+    box.append(badge);
+  }
+  box.append(el('h1', '', data.name || data.title));
+  if (kind !== 'artist') {
+    const owner = el('button', 'artist', data.artist);
+    owner.onclick = () => openArtist(owner, data.artist_id);
+    box.append(el('p', 'sub', data.album ? 'Альбом' : 'Плейлист'), owner);
+  }
+  play.disabled = !data.tracks.length;
+  play.onclick = () => { queue = [...data.tracks]; start(0); };
+  box.append(play);
+  return box;
+}
+async function open(kind, id) {
+  const node = el('div'), page = { node };
+  const link = el('button', 'icon back'); icon(link, 'down'); link.setAttribute('aria-label', 'Назад'); link.onclick = back;
+  const load = async () => {
+    node.replaceChildren(link, el('p', 'empty', 'Загружаем…'));
+    try {
+      const r = await fetch(`/api/${kind}/${id}`);
+      if (!r.ok) throw 0;
+      const data = await r.json(), list = el('div');
+      render(list, data.tracks, 'Здесь нет доступных треков');
+      node.replaceChildren(link, ...(kind === 'artist' ? artistPage(data, list) : [head(data, kind), el('h2', '', 'Треки'), list]));
+      node.refresh = () => [...node.children].forEach(c => c.refresh?.());
+      node.classList.remove('rise'); void node.offsetWidth; node.classList.add('rise');
+    } catch {
+      const retry = el('button', 'pill', 'Повторить'); retry.onclick = load;
+      node.replaceChildren(link, el('p', 'empty', 'Не удалось загрузить страницу'), retry);
+    }
+  };
+  load();
+  await fade(() => { stack.push(page); show(); });
+}
+async function openArtist(button, id) {
+  button.classList.add('tapped');
+  await wait(220);
+  if (id) await open('artist', id);
+  button.classList.remove('tapped');
+}
+$('artist').onclick = async () => {
+  const t = queue[pos], button = $('artist');
+  button.classList.add('tapped');
+  // у треков, сохранённых раньше, ещё нет id артиста
+  if (!t.artist_id) {
+    try { t.artist_id = (await (await fetch(`/api/track/${t.id}`)).json()).artist_id; } catch {}
+  }
+  await wait(220);
+  if (t.artist_id) { open('artist', t.artist_id); await closeFull(); }
+  button.classList.remove('tapped');
+};
+
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
-  $('home').hidden = b.dataset.tab !== 'home';
-  $('search').hidden = b.dataset.tab !== 'search';
-  $('library').hidden = b.dataset.tab !== 'library';
-  scrollTo(0, 0);
+  fade(() => { tab = b.dataset.tab; stack = []; show(); });
 });
 let timer, seq = 0;
 $('q').oninput = () => {
@@ -125,8 +293,11 @@ $('q').oninput = () => {
     try {
       const r = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
       if (!r.ok) throw 0;
-      const list = await r.json();
-      if (id === seq) render($('results'), list, 'Ничего не нашлось');
+      const data = await r.json(), list = el('div');
+      if (id !== seq) return;
+      render(list, data.tracks, 'Треков не нашлось');
+      $('results').replaceChildren(...shelf('Исполнители', data.artists, 'artist'), ...shelf('Альбомы', data.albums, 'playlist'),
+        ...shelf('Плейлисты', data.playlists, 'playlist'), el('h2', '', 'Треки'), list);
     } catch { if (id === seq) $('results').textContent = 'Поиск не отвечает, попробуйте ещё раз'; }
   }, 400);
 };
@@ -136,4 +307,112 @@ library();
 if (location.hostname.endsWith('github.io')) {
   $('q').disabled = true;
   $('results').textContent = 'Нет сервера. Откройте плеер по адресу Render (onrender.com), см. README.';
+}
+
+// ---------- тексты песен с lrclib.net ----------
+const found = new Map();
+let lines = [], active = -1, lyricsId = 0;
+
+// чистим названия только для запроса: на экране они остаются как есть
+const JUNK = /\b(slowed( down)?|sped ?up|speed ?up|reverb(ed)?|nightcore|bass ?boost(ed)?|remix|snippet|leak(ed)?|unreleased|official( (music )?(video|audio))?|lyrics?( video)?|audio|video|clip|hq|8d|сниппет|слив|клип|ремикс|премьера( трека)?|текст( песни)?)\b/gi;
+const clean = s => s.replace(/[([{【「][^)\]}】」]*[)\]}】」]?/g, ' ')
+  .replace(/\.(mp3|wav|m4a)\b/gi, ' ')
+  .replace(/(^|\s)(feat|ft|prod|при уч)(\.|\s).*$/i, ' ')
+  .replace(/\s(\||\/\/|#).*$/, ' ')
+  .replace(JUNK, ' ')
+  .replace(/[\p{Extended_Pictographic}\uFE0F"'«»“”*~_]/gu, ' ')
+  .replace(/\s+/g, ' ').replace(/^[\s\-–—+.]+|[\s\-–—+.]+$/g, '');
+const key = s => (s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]/gu, '');
+const like = (a, b) => { a = key(a); b = key(b); return !!a && !!b && (a === b || (Math.min(a.length, b.length) > 3 && (a.includes(b) || b.includes(a)))); };
+
+// все разумные пары «артист + трек», от самой вероятной
+function names(t) {
+  const uploader = clean(t.artist) || t.artist;
+  const parts = t.title.split(/\s+[-–—]\s+/).map(clean).filter(Boolean);
+  const title = clean(t.title) || t.title;
+  const pairs = [];
+  if (parts.length > 1) {
+    pairs.push([parts[0], parts.slice(1).join(' ')], [parts[1], parts[0]], [uploader, parts[parts.length - 1]]);
+  }
+  pairs.push([uploader, title]);
+  // «A, B» и «A x B»: пробуем только первого артиста
+  return pairs.flatMap(([a, n]) => {
+    const first = a.split(/\s*(?:,|&|\+|\sx\s|\sх\s)\s*/i)[0];
+    return first && first !== a ? [[a, n], [first, n]] : [[a, n]];
+  });
+}
+async function findLyrics(t) {
+  const asked = new Set();
+  let loose = null;
+  const diff = x => Math.abs(x.duration - t.duration);
+  const attempt = async (params, artist, title) => {
+    const query = new URLSearchParams(params).toString();
+    if (asked.has(query)) return null;
+    asked.add(query);
+    const r = await fetch(`https://lrclib.net/api/search?${query}`);
+    if (!r.ok) throw new Error(r.status);
+    const list = (await r.json())
+      .filter(x => (x.syncedLyrics || x.plainLyrics) && like(x.trackName, title))
+      .sort((a, b) => !!b.syncedLyrics - !!a.syncedLyrics || diff(a) - diff(b));
+    const exact = list.find(x => diff(x) <= 5 && (like(x.artistName, artist) || diff(x) <= 2));
+    // другая длина (slowed, sped up): текст тот же, но тайминги не подойдут
+    const other = list.find(x => like(x.artistName, artist) && x.plainLyrics);
+    if (!loose && other) loose = { ...other, syncedLyrics: null };
+    return exact || null;
+  };
+  const pairs = names(t);
+  for (const [artist, title] of pairs) {
+    const hit = await attempt({ track_name: title, artist_name: artist }, artist, title)
+      || await attempt({ q: `${artist} ${title}` }, artist, title);
+    if (hit) return hit;
+    if (loose) return loose;
+  }
+  for (const [artist, title] of pairs) {
+    const hit = await attempt({ q: title }, artist, title);
+    if (hit) return hit;
+  }
+  return loose;
+}
+function parseLrc(text) {
+  return text.split('\n').flatMap(row => {
+    const m = row.match(/^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/);
+    return m ? [{ at: m[1] * 60 + Number(m[2]), text: m[3].trim() || '♪' }] : [];
+  });
+}
+async function lyrics(t) {
+  const id = ++lyricsId, box = $('lyrics');
+  lines = []; active = -1;
+  box.scrollTop = 0;
+  box.replaceChildren(el('p', 'empty', 'Ищем текст…'));
+  try {
+    if (!found.has(t.id)) found.set(t.id, await findLyrics(t));
+  } catch {
+    if (id !== lyricsId) return;
+    const retry = el('button', 'pill', 'Повторить'); retry.onclick = () => lyrics(t);
+    return box.replaceChildren(el('p', 'empty', 'Не удалось загрузить текст'), retry);
+  }
+  if (id !== lyricsId) return;
+  const data = found.get(t.id);
+  if (!data) return box.replaceChildren(el('p', 'empty', 'Текст не найден'));
+  if (data.syncedLyrics) {
+    lines = parseLrc(data.syncedLyrics).map(l => {
+      const node = el('button', 'line', l.text);
+      node.onclick = () => audio.currentTime = l.at;
+      return { ...l, node };
+    });
+    box.replaceChildren(...lines.map(l => l.node));
+    syncLyrics();
+  } else box.replaceChildren(el('p', 'plain', data.plainLyrics || 'Инструментал'));
+}
+function syncLyrics() {
+  let i = -1;
+  while (i + 1 < lines.length && lines[i + 1].at <= audio.currentTime + 0.2) i++;
+  if (i === active) return;
+  lines[active]?.node.classList.remove('now');
+  active = i;
+  const node = lines[i]?.node;
+  if (!node) return;
+  node.classList.add('now');
+  const box = $('lyrics');
+  box.scrollTo({ top: node.offsetTop - box.clientHeight / 2 + node.clientHeight / 2, behavior: 'smooth' });
 }

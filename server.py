@@ -12,7 +12,7 @@ HERE = Path(__file__).parent
 async def api_search(req):
     q = req.query.get("q", "").strip()[:100]
     if not q:
-        return web.json_response([])
+        return web.json_response({})
     return web.json_response(await sc.search(req.app["http"], q))
 
 async def api_stream(req):
@@ -20,6 +20,15 @@ async def api_stream(req):
     if not url:
         raise web.HTTPNotFound()
     raise web.HTTPFound(url)
+
+async def api_stats(req):
+    name = req.query.get("name", "").strip()[:100]
+    return web.json_response(await sc.stats(req.app["http"], name) if name else [])
+
+def api(loader):
+    async def handler(req):
+        return web.json_response(await loader(req.app["http"], int(req.match_info["id"])))
+    return handler
 
 def page(name):
     async def handler(_):
@@ -61,6 +70,9 @@ async def lifespan(app):
 app = web.Application()
 app.cleanup_ctx.append(lifespan)
 app.add_routes([web.get("/", page("index.html")), web.get("/style.css", page("style.css")),
-                web.get("/app.js", page("app.js")), web.get("/api/search", api_search),
+                web.get("/app.js", page("app.js")), web.get("/api/search", api_search), web.get("/api/stats", api_stats),
+                web.get(r"/api/artist/{id:\d+}", api(sc.artist)),
+                web.get(r"/api/playlist/{id:\d+}", api(sc.playlist)),
+                web.get(r"/api/track/{id:\d+}", api(sc.track)),
                 web.get(r"/api/stream/{id:\d+}", api_stream)])
 web.run_app(app, port=int(os.environ.get("PORT", 8080)))
