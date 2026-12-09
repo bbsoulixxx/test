@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>E-music</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <section id="home">
+    <h1>Медиатека</h1>
+    <h2>Любимые треки</h2><div id="likes" class="list"></div>
+    <h2>Недавние</h2><div id="recent" class="list"></div>
+  </section>
+  <section id="search" hidden>
+    <h1>Поиск</h1>
+    <input id="q" type="search" placeholder="Что хотите послушать?" enterkeyhint="search">
+    <div id="results" class="list"></div>
+  </section>
+</main>
+<div id="mini" hidden><img id="miniArt" alt=""><div class="meta"><b id="miniTitle"></b><span id="miniArtist"></span></div><button id="miniPlay" aria-label="Играть или пауза">▶︎</button></div>
+<div id="full" hidden>
+  <button id="close" aria-label="Свернуть">⌄</button>
+  <img id="art" alt="">
+  <div class="row"><div class="meta"><b id="title"></b><span id="artist"></span></div><button id="like" aria-label="В любимые">♡</button></div>
+  <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Перемотка">
+  <div class="row time"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+  <div class="row controls"><button id="prev" aria-label="Назад">⏮︎</button><button id="play" aria-label="Играть или пауза">▶︎</button><button id="next" aria-label="Дальше">⏭︎</button></div>
+</div>
+<nav><button data-tab="home" class="on">Главная</button><button data-tab="search">Поиск</button></nav>
+<audio id="audio" playsinline></audio>
+<script src="/app.js"></script>
+</body>
+</html>

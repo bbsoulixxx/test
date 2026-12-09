@@ -1,0 +1,24 @@
+:root{--bg:#131313;--card:#2a292e;--pink:#ee7cc1;--dim:#9c9ba2}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{background:var(--bg);color:#fff;font:16px -apple-system,sans-serif}
+main{padding:16px 16px calc(160px + env(safe-area-inset-bottom))}
+h1{font-size:32px;margin-bottom:16px}h2{font-size:20px;margin:24px 0 8px}
+button{background:none;border:0;color:inherit;font:inherit}
+#q{width:100%;padding:16px;border:0;border-radius:12px;background:var(--card);color:#fff;font-size:16px;margin-bottom:12px}
+.track{display:flex;gap:12px;align-items:center;width:100%;padding:8px 0;text-align:left}
+.track img,#miniArt{width:52px;height:52px;border-radius:8px;object-fit:cover;background:var(--card)}
+.meta{flex:1;min-width:0}.meta b,.meta span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.meta span,.empty,.time{color:var(--dim);font-size:14px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--bg);border-top:1px solid #222;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:18px;color:var(--dim)}nav .on{color:var(--pink)}
+#mini{position:fixed;left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;padding:8px;border-radius:12px;background:var(--card)}
+#miniPlay{font-size:24px;padding:8px 12px}
+#full{position:fixed;inset:0;z-index:2;background:var(--bg);display:flex;flex-direction:column;justify-content:center;gap:20px;padding:calc(16px + var(--tg-content-safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom));overflow:auto}
+#close{font-size:32px;align-self:flex-start}
+#art{width:min(100%,45vh);aspect-ratio:1;align-self:center;border-radius:16px;object-fit:cover;background:var(--card)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#title{font-size:22px}#like{font-size:30px;color:var(--pink)}
+#seek{width:100%;accent-color:var(--pink)}
+.controls{justify-content:center;gap:40px;font-size:30px}
+#play{width:72px;height:72px;border-radius:50%;background:var(--pink);color:#131313}
