@@ -67,7 +67,11 @@ async def lifespan(app):
     task.cancel()
     await app["http"].close()
 
+async def no_cache(_, response):
+    response.headers["Cache-Control"] = "no-cache"
+
 app = web.Application()
+app.on_response_prepare.append(no_cache)
 app.cleanup_ctx.append(lifespan)
 app.add_routes([web.get("/", page("index.html")), web.get("/style.css", page("style.css")),
                 web.get("/app.js", page("app.js")), web.get("/api/search", api_search), web.get("/api/stats", api_stats),

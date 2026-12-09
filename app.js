@@ -2,20 +2,23 @@ const $ = id => document.getElementById(id);
 const tg = window.Telegram?.WebApp;
 tg?.ready(); tg?.expand(); tg?.disableVerticalSwipes?.();
 
-const solid = d => `<svg viewBox="0 0 24 24" fill="currentColor">${d}</svg>`;
-const line = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-const HEART = '<path d="M20.6 5C21.5 6 22 7.3 22 8.7c0 7-6.5 11.1-9.4 12.1-.3.1-.9.1-1.2 0C8.5 19.8 2 15.7 2 8.7c0-3.1 2.5-5.6 5.6-5.6 1.8 0 3.4.9 4.4 2.2 1-1.4 2.6-2.2 4.4-2.2 1.7 0 3.2.7 4.2 1.9Z"/>';
-const ICON = {
-  play: solid('<path d="M8 5.6v12.8c0 1 1.1 1.6 2 1.1l10.3-6.4c.8-.5.8-1.7 0-2.2L10 4.5c-.9-.5-2 .1-2 1.1Z"/>'),
-  pause: solid('<rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/>'),
-  next: solid('<path d="M5.5 6.4v11.2c0 .9 1 1.4 1.7.9l7.4-5.6c.6-.4.6-1.4 0-1.8L7.2 5.5c-.7-.5-1.7 0-1.7.9Z"/><rect x="16.3" y="5" width="2.6" height="14" rx="1.3"/>'),
-  prev: solid('<path d="M18.5 6.4v11.2c0 .9-1 1.4-1.7.9l-7.4-5.6c-.6-.4-.6-1.4 0-1.8l7.4-5.6c.7-.5 1.7 0 1.7.9Z"/><rect x="5.1" y="5" width="2.6" height="14" rx="1.3"/>'),
-  down: line('<path d="m6 9 6 6 6-6"/>'),
-  home: line('<path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/>'),
-  search: line('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>'),
-  library: line('<path d="M4 4v16M9 4v16M14 5l5 15"/>'),
-  heart: line(HEART), heartFilled: solid(HEART)
-};
+// значки из src/design/icons/registry.ts
+const wrap = (kind, vb, d) => `<svg viewBox="${vb}" ${kind === 'fill' ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'}>${d}</svg>`;
+const line = d => wrap('stroke', '0 0 24 24', d);
+const ICON = Object.fromEntries(Object.entries({
+  play: ['fill', '0 0 24 24', `<path d="M8 5.6v12.8c0 1 1.1 1.6 2 1.1l10.3-6.4c.8-.5.8-1.7 0-2.2L10 4.5c-.9-.5-2 .1-2 1.1Z"/>`],
+  pause: ['fill', '0 0 24 24', `<g transform="translate(12 12) scale(0.86) translate(-12 -12)"><path d="M10.65 19.11V4.89C10.65 3.54 10.08 3 8.64 3H5.01C3.57 3 3 3.54 3 4.89V19.11C3 20.46 3.57 21 5.01 21H8.64C10.08 21 10.65 20.46 10.65 19.11Z"/><path d="M21 19.11V4.89C21 3.54 20.43 3 18.99 3H15.36C13.93 3 13.35 3.54 13.35 4.89V19.11C13.35 20.46 13.92 21 15.36 21H18.99C20.43 21 21 20.46 21 19.11Z"/></g>`],
+  next: ['fill', '0 0 24 24', `<path d="M5.5 6.4v11.2c0 .9 1 1.4 1.7.9l7.4-5.6c.6-.4.6-1.4 0-1.8L7.2 5.5c-.7-.5-1.7 0-1.7.9Z"/><rect x="16.3" y="5" width="2.6" height="14" rx="1.3"/>`],
+  prev: ['fill', '0 0 24 24', `<path d="M18.5 6.4v11.2c0 .9-1 1.4-1.7.9l-7.4-5.6c-.6-.4-.6-1.4 0-1.8l7.4-5.6c.7-.5 1.7 0 1.7.9Z"/><rect x="5.1" y="5" width="2.6" height="14" rx="1.3"/>`],
+  down: ['stroke', '0 0 24 24', `<path d="m6 9 6 6 6-6"/>`],
+  back: ['stroke', '0 0 24 24', `<path d="m15 6-6 6 6 6"/>`],
+  home: ['stroke', '0 0 24 24', `<path d="M12 18V15"/><path d="M20.6398 19.2398C20.3998 20.6498 19.0298 21.8098 17.5998 21.8098H6.39978C4.95978 21.8098 3.59978 20.6598 3.35978 19.2398L2.02978 11.2798C1.85978 10.2998 2.35978 8.98985 3.13978 8.36985L10.0698 2.81985C11.1298 1.96985 12.8598 1.96985 13.9298 2.82985L20.8598 8.36985C21.6298 8.98985 22.1298 10.2998 21.9698 11.2798L21.3498 14.9998"/>`],
+  library: ['stroke', '0 0 24 24', `<path d="M20.5002 11V17C20.5002 17.14 20.5002 17.28 20.4902 17.42"/><path d="M3.5 18V7C3.5 3 4.5 2 8.5 2H15.5C19.5 2 20.5 3 20.5 7"/><path d="M6.35 15H20.5V18.5C20.5 20.43 18.93 22 17 22H7C5.07 22 3.5 20.43 3.5 18.5V17.85C3.5 16.28 4.78 15 6.35 15Z"/><path d="M8 7H16"/><path d="M8 10.5H13"/>`],
+  heart: ['stroke', '0 0 24 24', `<path d="M20.59 4.96961C21.47 5.95961 22 7.25961 22 8.68961C22 15.6896 15.52 19.8196 12.62 20.8196C12.28 20.9396 11.72 20.9396 11.38 20.8196C8.48 19.8196 2 15.6896 2 8.68961C2 5.59961 4.49 3.09961 7.56 3.09961C9.38 3.09961 10.99 3.97961 12 5.33961C13.01 3.97961 14.63 3.09961 16.44 3.09961"/>`],
+  heartFilled: ['fill', '0 0 24 24', `<path d="M20.59 4.96961C21.47 5.95961 22 7.25961 22 8.68961C22 15.6896 15.52 19.8196 12.62 20.8196C12.28 20.9396 11.72 20.9396 11.38 20.8196C8.48 19.8196 2 15.6896 2 8.68961C2 5.59961 4.49 3.09961 7.56 3.09961C9.38 3.09961 10.99 3.97961 12 5.33961C13.01 3.97961 14.63 3.09961 16.44 3.09961C18.1 3.09961 19.6 3.79961 20.59 4.96961Z"/>`],
+  check: ['stroke', '0 0 24 24', `<path d="m5 12.5 4.5 4.5L19 7.5"/>`]
+}).map(([name, def]) => [name, wrap(...def)]));
+ICON.search = wrap('fill', '0 0 24 24', `<g stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="9" fill="currentColor"/><path fill="currentColor" d="M18.8978 20.4629C19.1822 22.1242 20.3546 22.4637 21.4838 21.2188C22.5159 20.0805 22.1195 18.9585 20.5969 18.7278C19.4713 18.5472 18.7052 19.3313 18.8978 20.4629Z"/></g>`);
 const icon = (el, name) => el.innerHTML = ICON[name];
 document.querySelectorAll('[data-i]').forEach(el => icon(el, el.dataset.i));
 const audio = $('audio');
@@ -73,7 +76,7 @@ function start(i) {
   $('seek').value = 0; $('seek').style.setProperty('--p', '0%'); $('cur').textContent = '0:00'; $('dur').textContent = time(t.duration);
   $('mini').hidden = false;
   recent = [t, ...recent.filter(x => x.id !== t.id)].slice(0, 20);
-  save('recent', recent); library(); drawQueue(); lyrics(t);
+  save('recent', recent); library(); drawQueue(); lyrics(t); backdrop(t.art);
   $('full').style.setProperty('--art', `url("${t.art}")`);
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, artwork: t.art ? [{ src: t.art }] : [] });
@@ -178,7 +181,7 @@ function likedBlock(artist) {
 }
 function openLiked(artist, mine) {
   const node = el('div'), link = el('button', 'icon back');
-  icon(link, 'down'); link.setAttribute('aria-label', 'Назад'); link.onclick = back;
+  icon(link, 'back'); link.setAttribute('aria-label', 'Назад'); link.onclick = back;
   node.refresh = () => {
     const tracks = mine(), list = el('div');
     render(list, tracks, 'Здесь пока нет треков');
@@ -242,7 +245,7 @@ function head(data, kind) {
 }
 async function open(kind, id) {
   const node = el('div'), page = { node };
-  const link = el('button', 'icon back'); icon(link, 'down'); link.setAttribute('aria-label', 'Назад'); link.onclick = back;
+  const link = el('button', 'icon back'); icon(link, 'back'); link.setAttribute('aria-label', 'Назад'); link.onclick = back;
   const load = async () => {
     node.replaceChildren(link, el('p', 'empty', 'Загружаем…'));
     try {
@@ -415,4 +418,16 @@ function syncLyrics() {
   node.classList.add('now');
   const box = $('lyrics');
   box.scrollTo({ top: node.offsetTop - box.clientHeight / 2 + node.clientHeight / 2, behavior: 'smooth' });
+}
+
+// фон из обложки: маленький холст растягивается на весь экран, поэтому анимация не тормозит
+function backdrop(url) {
+  const canvas = $('bg'), img = new Image();
+  canvas.classList.remove('ready');
+  img.onload = () => {
+    if (queue[pos]?.art !== url) return;
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    canvas.classList.add('ready');
+  };
+  img.src = url;
 }

@@ -32,7 +32,9 @@ nav .icon{min-height:34px;min-width:56px;border-radius:99px}nav .on{color:#fff}n
 #full{position:fixed;inset:0;z-index:2;overflow-y:auto;background:var(--canvas);padding:calc(8px + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px)) 24px calc(24px + var(--safe));animation:rise .35s var(--ease)}
 @keyframes rise{from{opacity:0;transform:translateY(40px)}}
 #full>*{position:relative}
-#full #bg{position:fixed;inset:-60px;background:var(--art) center/cover;filter:grayscale(1) blur(50px) brightness(.35)}
+#full #bg{position:fixed;top:-10%;left:-30%;width:160%;height:120%;object-fit:cover;filter:blur(14px) brightness(.45);opacity:0;transition:opacity .5s;will-change:transform;animation:drift 14s ease-in-out infinite alternate;pointer-events:none}
+#full #bg.ready{opacity:1}
+@keyframes drift{from{transform:translate3d(-7%,0,0) scale(1.04)}to{transform:translate3d(7%,0,0) scale(1.12)}}
 header,.row,.controls{display:flex;align-items:center;justify-content:space-between;gap:12px}
 header span{font-size:13px;color:var(--muted)}header i{width:44px}
 #art{display:block;width:min(100%,44vh);aspect-ratio:1;margin:16px auto 24px;border-radius:24px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
@@ -49,7 +51,7 @@ main{transition:opacity .18s ease}main.out{opacity:0}
 .rise{animation:fadein .35s ease}@keyframes fadein{from{opacity:0}}
 .artist{display:block;color:var(--muted);text-align:left;padding:4px 0;transition:color .2s}
 .artist.tapped,.artist:active{color:#fff}
-.back{transform:rotate(90deg);border-radius:50%;background:var(--active);margin-bottom:12px}.back:active{transform:rotate(90deg) scale(.95)}
+.back{border-radius:50%;background:var(--active);margin-bottom:12px}
 .head{position:relative;text-align:center;margin-bottom:8px;isolation:isolate}
 .head::before{content:"";position:absolute;inset:0 -14px;background:var(--art) center/cover;filter:blur(50px) brightness(.4);z-index:-1}
 .head img{width:200px;height:200px;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.45)}
@@ -70,7 +72,7 @@ main{transition:opacity .18s ease}main.out{opacity:0}
 .stat{display:flex;align-items:center;gap:8px}.stat i{width:8px;height:8px;border-radius:50%}
 .liked{display:flex;align-items:center;gap:14px;width:100%;padding:8px 0}
 .liked-art{position:relative;flex:none}.liked-art img{width:64px;height:64px;border-radius:50%;display:block}
-.liked-art i{position:absolute;right:-3px;bottom:-3px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#ff5500;border:2px solid var(--panel)}
+.liked-art i{position:absolute;right:-3px;bottom:-3px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#000;border:2px solid var(--panel)}
 .liked-art svg{width:15px;height:15px}
 .tabs{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto}
 .tabs button{padding:8px 16px;border-radius:99px;background:var(--raised);transition:background .2s,color .2s}.tabs .on{background:#fff;color:#000}
