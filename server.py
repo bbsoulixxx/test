@@ -1,0 +1,66 @@
+# Веб-сервер мини-приложения и Telegram-бот в одном процессе
+import asyncio, os
+from pathlib import Path
+import aiohttp
+from aiohttp import web
+import soundcloud as sc
+
+TOKEN = os.environ["BOT_TOKEN"]
+APP_URL = os.environ.get("APP_URL") or os.environ["RENDER_EXTERNAL_URL"]
+HERE = Path(__file__).parent
+
+async def api_search(req):
+    q = req.query.get("q", "").strip()[:100]
+    if not q:
+        return web.json_response([])
+    return web.json_response(await sc.search(req.app["http"], q))
+
+async def api_stream(req):
+    url = await sc.stream_url(req.app["http"], int(req.match_info["id"]))
+    if not url:
+        raise web.HTTPNotFound()
+    raise web.HTTPFound(url)
+
+def page(name):
+    async def handler(_):
+        return web.FileResponse(HERE / name)
+    return handler
+
+async def bot(app):
+    http, api = app["http"], f"https://api.telegram.org/bot{TOKEN}/"
+    button = {"text": "Открыть плеер", "web_app": {"url": APP_URL}}
+    async def call(method, **data):
+        async with http.post(api + method, json=data, timeout=aiohttp.ClientTimeout(total=40)) as r:
+            return await r.json()
+    offset, ready = 0, False
+    while True:
+        try:
+            if not ready:
+                await call("setChatMenuButton", menu_button={"type": "web_app", **button})
+                ready = True
+            res = await call("getUpdates", offset=offset, timeout=30)
+            if not res.get("ok"):
+                await asyncio.sleep(5)
+            for u in res.get("result", []):
+                offset = u["update_id"] + 1
+                msg = u.get("message")
+                if msg and msg["chat"]["type"] == "private":
+                    await call("sendMessage", chat_id=msg["chat"]["id"], text="🎧 E-music",
+                               reply_markup={"inline_keyboard": [[button]]})
+        except Exception as e:
+            print("bot error:", type(e).__name__)
+            await asyncio.sleep(5)
+
+async def lifespan(app):
+    app["http"] = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20))
+    task = asyncio.create_task(bot(app))
+    yield
+    task.cancel()
+    await app["http"].close()
+
+app = web.Application()
+app.cleanup_ctx.append(lifespan)
+app.add_routes([web.get("/", page("index.html")), web.get("/style.css", page("style.css")),
+                web.get("/app.js", page("app.js")), web.get("/api/search", api_search),
+                web.get(r"/api/stream/{id:\d+}", api_stream)])
+web.run_app(app, port=int(os.environ.get("PORT", 8080)))
