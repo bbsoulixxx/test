@@ -84,6 +84,7 @@ function start(i) {
   $('mini').hidden = false;
   recent = [t, ...recent.filter(x => x.id !== t.id)].slice(0, 20);
   save('recent', recent); library(); drawQueue(); lyrics(t); backdrop(t.art);
+  $('ambient').style.setProperty('--art', `url("${t.art}")`); $('ambient').classList.add('cover-on');
   $('mini').style.setProperty('--art', `url("${t.art}")`); $('mini').style.setProperty('--p', '0%');
   $('full').style.setProperty('--art', `url("${t.art}")`);
   if ('mediaSession' in navigator) {
@@ -629,6 +630,8 @@ async function extendWave() {
 function drawWave() {
   const left = Math.max(0, NEED - heard.length);
   $('wavePlay').disabled = !!left;
+  [...$('dots').children].forEach((d, i) => d.classList.toggle('on', i < NEED - left));
+  $('dots').hidden = !left;
   $('waveInfo').textContent = left ? `Прослушано ${NEED - left} из ${NEED}. Волна и миксы откроются после трёх треков` : 'Подбирается по тому, что вы слушаете';
   $('mixesBox').hidden = !!left;
   if (left) return;
@@ -636,10 +639,24 @@ function drawWave() {
   const by = new Map();
   heard.forEach(t => by.set(t.artist, [...(by.get(t.artist) || []), t]));
   const top = [...by.values()].sort((a, b) => b.length - a.length).slice(0, 3);
-  $('mixes').replaceChildren(...top.map((own, i) => item({ art: own[0].art, title: `Микс дня ${i + 1}`, artist: `${own[0].artist} и похожее` }, 'card', async () => {
+  $('mixes').replaceChildren(...top.map((own, i) => mixCard(own, i)));
+}
+const TINTS = ['#cfe9ff', '#d9ccff', '#c8f5dc'];
+function mixCard(own, i) {
+  const card = el('button', 'mix'), img = new Image(), art = el('span', 'mix-art'), stripe = el('canvas');
+  img.src = own[0].art; img.alt = ''; stripe.width = 168; stripe.height = 56;
+  card.style.setProperty('--tint', TINTS[i]);
+  pixelWave(stripe.getContext('2d'), 168, 56, i * 2.1 + 1, .6, 4, TINTS[i]);
+  art.append(img, stripe, el('small', '', 'Микс дня'), el('strong', '', String(i + 1).padStart(2, '0')));
+  card.append(art, el('b', '', own[0].artist), el('span', '', 'и похожее'));
+  card.onclick = async () => {
+    if (card.classList.contains('busy')) return;
+    card.classList.add('busy');
     const list = unique([...own.slice(0, 5), ...shuffled(await related(own.slice(0, 2)))]);
+    card.classList.remove('busy');
     queue = list; start(0);
-  })));
+  };
+  return card;
 }
 $('wavePlay').onclick = async () => {
   const button = $('wavePlay');
@@ -656,3 +673,69 @@ document.querySelectorAll('#waveModes button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#waveModes button').forEach(x => x.classList.toggle('on', x === b));
 });
 library();
+
+// ---------- свайп от левого края: назад ----------
+let edge = null;
+document.addEventListener('touchstart', e => {
+  const p = e.touches[0], target = $('full').hidden ? (stack.length ? main : null) : $('full');
+  edge = target && e.touches.length === 1 && p.clientX <= 30 ? { x: p.clientX, y: p.clientY, dx: 0, target } : null;
+}, { passive: true });
+document.addEventListener('touchmove', e => {
+  if (!edge) return;
+  const dx = e.touches[0].clientX - edge.x, dy = Math.abs(e.touches[0].clientY - edge.y);
+  if (!edge.dx && dy > Math.max(10, dx)) return void (edge = null); // это обычная прокрутка
+  if (dx < 8 && !edge.dx) return;
+  e.preventDefault();
+  edge.dx = Math.max(1, dx);
+  edge.target.style.transition = 'none';
+  edge.target.style.transform = `translateX(${edge.dx}px)`;
+}, { passive: false });
+const edgeEnd = async e => {
+  if (!edge) return;
+  const { target, dx } = edge;
+  edge = null;
+  target.style.transition = '';
+  if (dx > 80 && e.type === 'touchend') await (target === main ? back() : closeFull());
+  target.style.transform = '';
+};
+document.addEventListener('touchend', edgeEnd);
+document.addEventListener('touchcancel', edgeEnd);
+
+// ---------- пиксельная волна: квадраты с дизерингом Байера ----------
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+function pixelWave(ctx, w, h, phase, energy, cell, color) {
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = color;
+  for (let gx = 0; gx * cell < w; gx++) {
+    const x = gx * cell / w, edge = Math.sin(Math.PI * Math.min(1, x + .02)) ** .6;
+    const waves = [0, 1, 2].map(k => h * (.5 + Math.sin(x * (7 + k * 3) + phase * (1 + k * .35) + k * 2) * (.14 + energy * .17) * edge));
+    for (let gy = 0; gy * cell < h; gy++) {
+      const y = gy * cell;
+      let level = y > waves[0] ? .5 * (1 - (y - waves[0]) / (h - waves[0] + 1)) : 0; // «вода» под первой лентой
+      waves.forEach((c, k) => level = Math.max(level, (1 - Math.abs(y - c) / (cell * 2.4)) * (1 - k * .22)));
+      level *= edge;
+      if (level * 16 <= BAYER[gy & 3][gx & 3] + .5) continue;
+      ctx.globalAlpha = Math.min(1, .35 + level * .75);
+      ctx.fillRect(gx * cell, y, cell - 1, cell - 1);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+const glyph = $('glyph');
+let phase = 0, energy = 0, last = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  // ~30 кадров и только пока волна на экране
+  if (now - last < 33 || document.hidden || !glyph.offsetParent || !$('full').hidden) return;
+  const dt = Math.min(.05, (now - last) / 1000), playing = !audio.paused;
+  last = now;
+  energy += ((playing ? 1 : 0) - energy) * dt * 4;
+  if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) phase += dt * (1.2 + energy * 3);
+  const d = Math.min(2, window.devicePixelRatio || 1), w = glyph.clientWidth, h = glyph.clientHeight;
+  if (glyph.width !== Math.round(w * d)) { glyph.width = Math.round(w * d); glyph.height = Math.round(h * d); }
+  const ctx = glyph.getContext('2d');
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  // под музыку — лёгкая пульсация
+  pixelWave(ctx, w, h, phase, energy * (.8 + .2 * Math.sin(now / 180)), 6, '#cfe9ff');
+}
+requestAnimationFrame(frame);
