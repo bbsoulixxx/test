@@ -77,10 +77,8 @@ main{transition:opacity .18s ease}main.out{opacity:0}
 .tabs{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto}
 .tabs button{padding:8px 16px;border-radius:99px;background:var(--raised);transition:background .2s,color .2s}.tabs .on{background:#fff;color:#000}
 
-/* свайп вниз и кнопка установки */
+/* Свайп вниз закрывает полноэкранный плеер */
 #full{overscroll-behavior:contain;transition:opacity .2s ease,top .2s ease,bottom .2s ease}
-#full .grab{position:sticky;bottom:0;display:flex;justify-content:center;align-items:center;width:100%;height:44px;margin-top:12px;touch-action:none;background:linear-gradient(transparent,rgba(0,0,0,.85))}
-.grab i{width:48px;height:5px;border-radius:9px;background:rgba(255,255,255,.55)}
 #install{margin-top:0}
 
 /* загрузка */
@@ -122,9 +120,6 @@ main{transition:opacity .18s ease}main.out{opacity:0}
 @keyframes blob{to{transform:translate(35%,25%) rotate(140deg) scale(1.2)}}
 .wave h1{font-size:44px;line-height:1;margin:0 0 12px}.wave h1 span{display:block;font-weight:300}.wave p{font-size:13px;color:var(--muted);min-height:34px}
 .wave-actions{display:flex;justify-content:center;gap:10px}.wave .pill{background:#cfe9ff;color:#0c1a24}.wave .pill.glass{background:rgba(255,255,255,.1);color:#fff}.wave .tabs{justify-content:center;margin:14px 0 0}
-/* ручка свайпа без тёмной полосы поверх текста */
-#full .grab{width:76px;height:22px;margin:12px auto 0;bottom:calc(6px + var(--safe));border-radius:99px;background:rgba(255,255,255,.1);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
-.grab i{width:40px;height:4px}
 main{transition:opacity .18s ease,transform .2s ease}
 #full{transition:opacity .2s ease,top .2s ease,bottom .2s ease,transform .2s ease}
 
@@ -248,3 +243,7 @@ main{margin:0;border-radius:0;min-height:100dvh;min-height:100svh;padding-top:ca
 .install-close{position:absolute;right:10px;top:8px;width:34px;height:34px;border-radius:50%;background:var(--active);font-size:25px;color:var(--muted)}
 .install-action{width:100%;margin-top:18px}
 @media (display-mode:standalone){main{padding-top:calc(20px + env(safe-area-inset-top,0px))}}
+
+/* Скрываем служебный статус синхронизации и элементы сворачивания по нажатию */
+#sync{display:none!important}
+.device-info{pointer-events:none}

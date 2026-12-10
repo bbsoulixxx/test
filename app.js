@@ -142,7 +142,6 @@ async function closeFull() {
   await wait(200);
   $('full').hidden = true; $('full').classList.remove('out');
 }
-$('close').onclick = closeFull;
 
 // плавная смена экрана: гаснем, меняем содержимое, проявляемся
 async function fade(change) {
@@ -357,7 +356,7 @@ $('q').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 // GitHub Pages отдаёт только файлы: поиск и музыка там не заработают
 if (location.hostname.endsWith('github.io')) {
   $('q').disabled = true;
-  $('results').textContent = 'Нет сервера. Откройте плеер по адресу Render (onrender.com), см. README.';
+  $('results').textContent = 'Не удалось загрузить данные';
 }
 
 // ---------- тексты песен с lrclib.net ----------
@@ -503,8 +502,8 @@ async function send() {
   try {
     const body = JSON.stringify({ likes, recent, follows });
     await request({ method: 'PUT', keepalive: body.length < 60000, headers: { 'Content-Type': 'application/json' }, body });
-    dirty(false); $('sync').textContent = 'Данные сохраняются на сервере';
-  } catch { $('sync').textContent = 'Не удалось сохранить, повторим позже'; }
+    dirty(false); $('sync').textContent = '';
+  } catch { $('sync').textContent = ''; }
 }
 function push() {
   dirty(true);
@@ -513,7 +512,7 @@ function push() {
 }
 let pulling = false;
 async function pull() {
-  if (!tg?.initData && !syncKey) return $('sync').textContent = 'Откройте через бота, чтобы включить сохранение';
+  if (!tg?.initData && !syncKey) return;
   if (pulling) return;
   pulling = true;
   try {
@@ -529,11 +528,11 @@ async function pull() {
       likes = [...extra, ...data.likes]; recent = mine ? recent : data.recent;
       try { localStorage.setItem('likes', JSON.stringify(likes)); localStorage.setItem('recent', JSON.stringify(recent)); } catch {}
       library();
-      $('sync').textContent = 'Данные сохраняются на сервере';
+      $('sync').textContent = '';
       if (extra.length || mine) await send();
     } else await send();
   } catch (e) {
-    $('sync').textContent = e === 503 ? 'База данных не подключена' : e === 401 ? 'Ключ не подошёл: добавьте значок заново через бота' : 'Нет связи с сохранением';
+    $('sync').textContent = '';
   }
   pulling = false;
 }
@@ -597,7 +596,7 @@ const release = async () => {
 };
 full.addEventListener('touchend', release);
 full.addEventListener('touchcancel', release);
-$('grab').onclick = closeFull;
+
 
 // ---------- значки, медиатека и кнопки плеера ----------
 const svg = d => wrap('stroke', '0 0 24 24', d);
@@ -634,11 +633,13 @@ $('share').onclick = () => {
   if (tg?.initData) tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(location.origin)}&text=${encodeURIComponent(text)}`);
   else navigator.share?.({ text, url: location.origin }).catch(() => {});
 };
-// имя Bluetooth-устройства iPhone веб-приложениям не сообщает: открываем системный выбор
-$('device').onclick = () => {
-  if (audio.webkitShowPlaybackTargetPicker) audio.webkitShowPlaybackTargetPicker();
-  else document.querySelectorAll('.devname').forEach(n => n.textContent = 'Выберите в Пункте управления');
-};
+// Определяем платформу автоматически: выбор устройства вывода браузер не раскрывает.
+const platformLabel = /iPhone|iPad|iPod/i.test(navigator.userAgent)
+  ? 'iPhone'
+  : /Android/i.test(navigator.userAgent)
+    ? 'Android'
+    : 'Устройство';
+document.querySelectorAll('.devname').forEach(n => n.textContent = platformLabel);
 
 function openAllLiked() {
   const node = el('div'), link = el('button', 'icon back');
@@ -1009,7 +1010,7 @@ function popularHead(artist) {
         const data = await r.json(), from = tracks.length;
         tracks.push(...data.tracks); next = data.next;
         list.append(...data.tracks.map((t, i) => item(t, 'track', () => { queue = [...tracks]; start(from + i); })));
-        end.textContent = next ? '' : 'Это все треки';
+        end.textContent = ''; 
         busy = false;
         if (!next) watch.disconnect(); else { watch.unobserve(end); watch.observe(end); }
       } catch { end.textContent = 'Нажмите, чтобы повторить'; busy = false; }

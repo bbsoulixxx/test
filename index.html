@@ -47,7 +47,7 @@
 
 <div id="mini" hidden>
   <img id="miniArt" alt="">
-  <div class="meta"><b><span id="miniTitle"></span> • <span id="miniArtist"></span></b><small class="devname">Выбрать устройство</small></div>
+  <div class="meta"><b><span id="miniTitle"></span> • <span id="miniArtist"></span></b><small class="devname">Устройство</small></div>
   <button id="miniLike" class="icon" data-i="add" aria-label="В любимые"></button>
   <button id="miniPlay" class="icon" data-i="play" aria-label="Играть или пауза"></button>
   <i class="bar"></i>
@@ -55,16 +55,15 @@
 
 <div id="full" hidden>
   <canvas id="bg" width="64" height="64" aria-hidden="true"></canvas>
-  <header><button id="close" class="icon" data-i="down" aria-label="Свернуть"></button><span>Сейчас играет</span><i></i></header>
+  <header><i></i><span>Сейчас играет</span><i></i></header>
   <img id="art" alt="">
   <div class="row"><div class="meta"><b id="title"></b><div class="byline"><span id="faces"></span><button id="artist" class="artist"></button></div></div><button id="like" class="icon" data-i="add" aria-label="В любимые"></button></div>
   <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Перемотка">
   <div class="row time"><span id="cur">0:00</span><span id="dur">0:00</span></div>
   <div class="row controls"><button id="shuffle" class="icon toggle" data-i="shuffle" aria-label="Перемешать"></button><button id="prev" class="icon" data-i="prev" aria-label="Назад"></button><button id="play" class="icon" data-i="play" aria-label="Играть или пауза"></button><button id="next" class="icon" data-i="next" aria-label="Дальше"></button><button id="repeat" class="icon toggle" data-i="repeat" aria-label="Повтор"></button></div>
-  <div class="row extra"><button id="device" class="tool"><span class="icon" data-i="phones"></span><span class="devname">Выбрать устройство</span></button><i></i><button id="share" class="icon" data-i="share" aria-label="Поделиться"></button><button id="toQueue" class="icon" data-i="queue" aria-label="Очередь"></button></div>
+  <div class="row extra"><div class="tool device-info"><span class="icon" data-i="phones"></span><span class="devname">Устройство</span></div><i></i><button id="share" class="icon" data-i="share" aria-label="Поделиться"></button><button id="toQueue" class="icon" data-i="queue" aria-label="Очередь"></button></div>
   <div id="lyricsCard" class="panel" hidden><h2>Текст</h2><div id="lyrics"></div></div>
   <h2 id="queueHead">Очередь</h2><div id="queue"></div>
-  <button id="grab" class="grab" aria-label="Свернуть: нажмите или смахните вниз"><i></i></button>
 </div>
 
 <div id="installSheet" class="install-overlay" hidden><div class="install-card"><button id="installClose" class="install-close" aria-label="Закрыть">×</button><div id="installContent"></div><button id="installAction" class="pill install-action">Добавить на экран</button></div></div>
