@@ -66,6 +66,7 @@ function render(box, tracks, empty, kind = 'track') {
 }
 function library() {
   drawWave();
+  drawHome();
   drawLibrary();
   render($('recent'), recent, 'Здесь будет история', 'card');
 }
@@ -603,7 +604,13 @@ function paintLike() {
 }
 $('miniLike').onclick = e => { e.stopPropagation(); $('like').onclick(); };
 
-let shuffle = false, libFilter = '', alpha = false, grid = false;
+// вид медиатеки запоминается на устройстве
+let view_ = {};
+try { view_ = JSON.parse(localStorage.getItem('libview')) || {}; } catch {}
+let shuffle = false, libFilter = view_.filter || '', alpha = !!view_.alpha, grid = !!view_.grid;
+const keepView = () => { try { localStorage.setItem('libview', JSON.stringify({ filter: libFilter, alpha, grid })); } catch {} };
+document.querySelectorAll('#chips button').forEach(x => x.classList.toggle('on', x.dataset.f === libFilter));
+if (alpha) $('sort').querySelector('span').textContent = 'По алфавиту';
 const nextPos = () => shuffle && queue.length > 1 ? (pos + 1 + Math.floor(Math.random() * (queue.length - 1))) % queue.length : pos + 1;
 $('shuffle').onclick = () => $('shuffle').classList.toggle('on', shuffle = !shuffle);
 $('repeat').onclick = () => $('repeat').classList.toggle('on', audio.loop = !audio.loop);
@@ -650,7 +657,7 @@ function drawLibrary() {
   box.dataset.sig = sig;
   box.animate?.([{ opacity: 0 }, { opacity: 1 }], 300); // смена вида медиатеки
   box.replaceChildren(...[liked, ...rows].filter(x => !libFilter || x.kind === libFilter).map(x => {
-    const node = item({ art: x.art || '', title: x.title, artist: x.kind === 'artist' ? 'Исполнитель' : `Плейлист • Треков: ${likes.length}` },
+    const node = item({ art: x.art || '', title: x.title, artist: x.kind === 'artist' ? 'Исполнитель' : grid ? `Треков: ${likes.length}` : `Плейлист • Треков: ${likes.length}` },
       grid ? 'card lib' : 'track lib', () => x.kind === 'artist' ? open('artist', x.id) : openAllLiked());
     node.classList.add(x.kind);
     if (x.kind === 'artist') node.querySelector('.badge-sc')?.remove();
@@ -661,10 +668,11 @@ function drawLibrary() {
 document.querySelectorAll('#chips button').forEach(b => b.onclick = () => {
   libFilter = libFilter === b.dataset.f ? '' : b.dataset.f;
   document.querySelectorAll('#chips button').forEach(x => x.classList.toggle('on', x.dataset.f === libFilter));
+  keepView();
   drawLibrary();
 });
-$('sort').onclick = () => { alpha = !alpha; $('sort').querySelector('span').textContent = alpha ? 'По алфавиту' : 'Недавние'; drawLibrary(); };
-$('gridBtn').onclick = () => { grid = !grid; drawLibrary(); };
+$('sort').onclick = () => { alpha = !alpha; $('sort').querySelector('span').textContent = alpha ? 'По алфавиту' : 'Недавние'; keepView(); drawLibrary(); };
+$('gridBtn').onclick = () => { grid = !grid; keepView(); drawLibrary(); };
 $('libSearch').onclick = () => document.querySelector('nav [data-tab="search"]').click();
 $('avatar').textContent = (tg?.initDataUnsafe?.user?.first_name || 'L')[0].toUpperCase();
 
@@ -746,9 +754,9 @@ function mixCard(own, i) {
 $('wavePlay').onclick = async () => {
   const button = $('wavePlay');
   audio.play().catch(() => {}); // iPhone разрешает звук только сразу по нажатию
-  button.disabled = true; button.textContent = 'Подбираем';
+  button.disabled = true; button.classList.add('busy');
   const list = await waveTracks(new Set());
-  button.disabled = false; button.textContent = 'Слушать';
+  button.disabled = false; button.classList.remove('busy');
   if (!list.length) return $('waveInfo').textContent = 'Не удалось подобрать треки, попробуйте ещё раз';
   waveQueue = queue = list; start(0);
 };
@@ -914,71 +922,76 @@ swipes($('mini'), $('mini'), true);
 // ---------- «глаз» волны из точек ----------
 function pixelEye(ctx, w, h, time, energy) {
   ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = '#cdbcff';
-  const step = 6, px = Math.sin(time * .5) * .18;
+  const step = 5, cx = w / 2, cy = h * .46, rx = Math.min(w * .46, h), ry = rx * .54;
+  const b = (time % 7) - 6.6, open = Math.abs(b) < .25 ? Math.abs(b) / .25 : 1; // моргание
+  const lx = Math.sin(time * .43) * .2 + Math.sin(time * 1.1) * .04, ly = Math.cos(time * .31) * .08;
   for (let y = step / 2; y < h; y += step) for (let x = step / 2; x < w; x += step) {
-    const u = (x - w / 2) / (h * .95), v = (y - h / 2) / (h * .46);
-    const lid = 1 - Math.abs(u) ** 1.7 - Math.abs(v) + Math.sin(u * 6 + time * 2) * .04;
-    const r = Math.hypot(u - px, v * .48);
-    let level = lid > 0 ? .25 + lid * .5 : Math.max(0, .35 + lid) * .5;
-    if (r < .42) level = r < .13 ? .08 : .65 + Math.sin(r * 30 - time * 4) * (.2 + energy * .35);
-    const size = Math.max(0, Math.min(1, level)) * (step - 1) * (1 + energy * .15);
-    if (size < .8) continue;
-    ctx.globalAlpha = .35 + Math.min(.65, level);
+    const u = (x - cx) / rx, v = (y - cy) / ry;
+    const lid = (1 - u * u) * .92 * (.08 + .92 * open) - Math.abs(v);
+    const du = u - lx, dv = (v - ly) * .54, r = Math.hypot(du, dv) / .34;
+    let level = 0;
+    if (Math.abs(u) < 1 && lid > 0) {
+      const ball = Math.sqrt(Math.max(0, 1 - u * u * .8 - v * v * .6)); // объём глазного яблока
+      level = .12 + ball * .5;
+      if (r < 1) level = r < .36 ? .04 : .45 + .3 * Math.sin(Math.atan2(dv, du) * 14 + time) * r + .25 * Math.sin(r * 14 - time * 4) + energy * .2;
+      if (Math.hypot(du + .09, dv + .08) < .06) level = 1; // блик
+      level *= Math.min(1, .35 + lid * 4);
+    }
+    if (Math.abs(u) < 1.02) level = Math.max(level, .95 - Math.abs(lid) * 14); // веки
+    // расходящиеся кольца вокруг глаза
+    const far = Math.hypot(u, v * .8);
+    if (far > 1) level = Math.max(level, (.34 + energy * .3) * Math.sin(far * 13 - time * 2.2) * (1.9 - far));
+    if (level < .09) continue;
+    const size = Math.min(1, level) * (step - .6);
+    ctx.fillStyle = level > .82 ? '#ffffff' : level > .45 ? '#cdbcff' : '#7c5cd6';
+    ctx.globalAlpha = Math.min(1, .3 + level);
     ctx.fillRect(x - size / 2, y - size / 2, size, size);
   }
   ctx.globalAlpha = 1;
 }
-// ---------- значок медиатеки: папка с разрезом и сердцем ----------
-const TOP = 'M4 7.5V6a3 3 0 0 1 3-3h2.5l2 2H17a3 3 0 0 1 3 2.5Z';
-const BODY = 'M3 11a1.5 1.5 0 0 1 1.5-1.5h15A1.5 1.5 0 0 1 21 11v6a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z';
-const HEARTH = 'M12 18.2s-3.6-2-3.6-4.3c0-1.9 2.400-2.5 3.6-.9 1.2-1.6 3.6-1 3.6.9 0 2.3-3.6 4.3-3.6 4.3Z';
-ICON.library = wrap('stroke', '0 0 24 24', `<path d="${TOP}"/><path d="${BODY}"/><path d="${HEARTH}"/>`);
-ICON.libraryFilled = ICON.folderHeart = wrap('fill', '0 0 24 24', `<path d="${TOP}"/><path fill-rule="evenodd" d="${BODY}${HEARTH}"/>`);
-ICON.tune = wrap('stroke', '0 0 24 24', '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/>');
-icon($('waveCfg'), 'tune');
-paintNav();
 
-// ---------- окно настройки волны ----------
-const STYLES = { 'hip hop': ['Хип-хоп', /hip|rap|рэп|trap/i], pop: ['Поп', /pop|поп/i], electronic: ['Электроника', /electro|house|techno|edm/i], rock: ['Рок', /rock|рок|punk|metal/i], phonk: ['Фонк', /phonk|фонк/i] };
-const styles = new Set();
-async function sheet(open) {
-  const box = $('sheet');
-  if (open) { box.hidden = false; box.classList.add('out'); void box.offsetWidth; box.classList.remove('out'); }
-  else { box.classList.add('out'); await wait(250); box.hidden = true; }
+// ---------- блоки главной: плитки, станции, любимые исполнители ----------
+function homeArtists() {
+  const map = new Map();
+  follows.forEach(a => map.set(a.id, a));
+  [...heard, ...recent, ...likes].forEach(t => {
+    if (t.artist_id && !map.has(t.artist_id)) map.set(t.artist_id, { id: t.artist_id, name: t.artist, art: t.avatar ? t.avatar.replace('-large', '-t500x500') : t.art });
+  });
+  return [...map.values()];
 }
-$('chipsStyle').replaceChildren(...Object.entries(STYLES).map(([k, [label]]) => {
-  const b = el('button', '', label);
-  b.onclick = () => b.classList.toggle('on', !styles.delete(k) && !!styles.add(k));
-  return b;
-}));
-$('sheetDone').onclick = () => sheet(false);
-$('sheet').onclick = e => { if (e.target === $('sheet')) sheet(false); };
-
-// ---------- отдельные страницы, подписки, все треки артиста ----------
-function subPage(fill) {
-  const node = el('div'), link = el('button', 'icon back'), wheel = loader();
-  icon(link, 'back'); link.setAttribute('aria-label', 'Назад'); link.onclick = back;
-  node.append(link, wheel);
-  fade(() => { stack.push({ node }); show(); });
-  Promise.resolve(fill(node)).catch(() => node.append(el('p', 'empty', 'Не удалось загрузить'))).finally(() => wheel.remove());
+function shot(url) { const img = new Image(); img.src = url; img.alt = ''; return img; }
+async function station(a) {
+  const r = await fetch(`/api/artist/${a.id}`).catch(() => null);
+  if (r?.ok) openRadio(await r.json());
 }
-function followButton(a) {
-  const b = el('button', 'follow');
-  const paint = () => b.textContent = follows.some(x => x.id === a.id) ? 'Вы подписаны' : 'Подписаться';
-  b.onclick = () => {
-    follows = follows.some(x => x.id === a.id) ? follows.filter(x => x.id !== a.id) : [{ id: a.id, name: a.name, art: a.art }, ...follows];
-    save('follows', follows); push(); paint(); drawLibrary();
+function drawHome() {
+  const list = homeArtists(), box = $('quick');
+  const sig = list.slice(0, 12).map(a => a.id).join() + (likes.length > 0);
+  if (box.dataset.sig === sig) return;
+  box.dataset.sig = sig;
+  const tile = (art, name, act) => {
+    const b = el('button', 'tile-q');
+    b.append(art, el('span', '', name)); b.onclick = act; return b;
   };
-  paint();
-  return b;
+  const heart = el('i', '', '♥');
+  box.replaceChildren(tile(heart, 'Любимые треки', () => openAllLiked()), ...list.slice(0, 5).map(a => tile(shot(a.art), a.name, () => open('artist', a.id))));
+  const colors = ['#cdbcff', '#ffd9a0', '#a8ecd9', '#ffb3c1'];
+  $('stations').replaceChildren(...list.slice(0, 6).map((a, i) => {
+    const card = el('button', 'station'), cover = el('span', 'st-cover'), ring = el('span', 'st-ring');
+    cover.style.background = colors[i % 4];
+    [list[(i + 1) % list.length], a, list[(i + 2) % list.length]].forEach(x => ring.append(shot(x.art)));
+    cover.append(el('small', '', 'РАДИО'), ring, el('b', '', a.name));
+    card.append(cover, el('span', 'st-sub', `${a.name} и похожее`));
+    card.onclick = () => station(a);
+    return card;
+  }));
+  $('faves').replaceChildren(...list.slice(0, 10).map(a => {
+    const b = el('button', 'fave');
+    b.append(shot(a.art), el('span', '', a.name)); b.onclick = () => open('artist', a.id); return b;
+  }));
+  $('stationsBox').hidden = $('favesBox').hidden = !list.length;
 }
-function popularHead(artist) {
-  const row = el('div', 'row'), all = el('button', 'tool', 'Показать все');
-  all.onclick = () => openTracks(artist);
-  row.append(el('h2', '', 'Популярные треки'), all);
-  return row;
-}
+
 library();
 
 function swapArt(t) {
