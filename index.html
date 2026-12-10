@@ -37,7 +37,10 @@
     <div class="tabs" id="chips"><button data-f="playlist">Плейлисты</button><button data-f="artist">Исполнители</button></div>
     <div class="row"><button id="sort" class="tool">⇅ <span>Недавние</span></button><button id="gridBtn" class="icon" data-i="grid" aria-label="Сетка или список"></button></div>
     <div id="lib"></div>
-    <button id="install" class="pill">Добавить на экран «Домой»</button><p id="sync" class="empty"></p>
+    <div class="install-shortcuts" aria-label="Добавить Lirix на главный экран">
+      <button id="installApple" class="install-icon" aria-label="Установить на iPhone"><span class="platform-apple" aria-hidden="true">●</span></button>
+      <button id="installAndroid" class="install-icon" aria-label="Установить на Android"><span class="platform-android" aria-hidden="true">◆</span></button>
+    </div><p id="sync" class="empty"></p>
   </section>
   <section id="detail" hidden></section>
 </main>
@@ -64,6 +67,7 @@
   <button id="grab" class="grab" aria-label="Свернуть: нажмите или смахните вниз"><i></i></button>
 </div>
 
+<div id="installSheet" class="install-overlay" hidden><div class="install-card"><button id="installClose" class="install-close" aria-label="Закрыть">×</button><div id="installContent"></div><button id="installAction" class="pill install-action">Добавить на экран</button></div></div>
 <div id="sheet" hidden><div class="card-sheet"><h2>Настроить волну</h2><p class="empty">Стиль</p><div id="chipsStyle" class="tabs"></div><p class="empty">Что играть</p><div id="waveModes" class="tabs"><button data-m="fav">Любимое</button><button data-m="mix" class="on">Микс</button><button data-m="new">Незнакомое</button></div><button id="sheetDone" class="pill">Готово</button></div></div>
 <nav>
   <button data-tab="home" class="on"><span class="icon" data-i="home"></span>Главная</button>

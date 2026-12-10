@@ -229,3 +229,22 @@ main{overflow-x:clip;padding-top:calc(20px + var(--top))}
 .artist-head{margin-top:calc(-20px - var(--top))}
 .back:has(+ .artist-head){margin-bottom:0}
 #full{padding-top:calc(8px + var(--top))}
+
+
+/* Mobile-first: полноэкранная поверхность без внешних полей и полос прокрутки */
+html,body{width:100%;min-height:100%;height:100%;margin:0;scrollbar-width:none;-ms-overflow-style:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:none;width:0;height:0}
+body{min-height:100dvh;min-height:100svh}
+main{margin:0;border-radius:0;min-height:100dvh;min-height:100svh;padding-top:calc(20px + var(--top, env(safe-area-inset-top,0px)));}
+#full{min-height:100dvh;min-height:100svh;overscroll-behavior:none}
+.install-shortcuts{display:flex;align-items:center;gap:12px;margin:18px 0 4px}
+.install-icon{width:42px;height:42px;display:grid;place-items:center;border:1px solid var(--line);border-radius:14px;background:var(--raised);color:#fff;font-size:23px;transition:background .2s,transform .15s}
+.install-icon:active{background:#292929;transform:scale(.94)}
+.platform-apple{font-size:24px;line-height:1}.platform-android{font-size:21px;line-height:1}
+.install-overlay{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:22px;background:rgba(0,0,0,.58);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.install-card{position:relative;width:min(100%,310px);padding:24px 20px 20px;border:1px solid var(--line);border-radius:22px;background:#171718;box-shadow:0 20px 70px rgba(0,0,0,.55);text-align:center;animation:fadein .18s ease}
+.install-card h2{margin:12px 0 8px;font-size:19px}.install-card p{font-size:14px;line-height:1.55;color:var(--muted)}
+.install-mark{font-size:35px;line-height:1.2}.android-mark{font-size:30px}
+.install-close{position:absolute;right:10px;top:8px;width:34px;height:34px;border-radius:50%;background:var(--active);font-size:25px;color:var(--muted)}
+.install-action{width:100%;margin-top:18px}
+@media (display-mode:standalone){main{padding-top:calc(20px + env(safe-area-inset-top,0px))}}

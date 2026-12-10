@@ -541,12 +541,35 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (pushTimer) send(); } else if (!pushTimer) pull();
 });
 window.addEventListener?.('online', pull);
-$('install').onclick = () => {
-  if (tg?.initData) {
-    if (!syncKey) return $('sync').textContent = 'Сначала подключите базу данных (см. README)';
-    tg.openLink(`${location.origin}/?key=${syncKey}`);
-  } else $('sync').textContent = 'В Safari: «Поделиться» → «На экран „Домой“»';
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); installPrompt = event; });
+const installSheet = $('installSheet');
+let installPlatform = 'ios';
+function showInstall(platform) {
+  installPlatform = platform;
+  const ios = platform === 'ios';
+  $('installContent').innerHTML = ios
+    ? '<div class="install-mark"></div><h2>Добавить на iPhone</h2><p>Откройте меню <b>«Поделиться»</b> в Safari, выберите <b>«На экран „Домой“»</b>, затем нажмите «Добавить».</p>'
+    : '<div class="install-mark android-mark">◆</div><h2>Добавить на Android</h2><p>Установите Lirix на главный экран. Если браузер предлагает установку, подтвердите её.</p>';
+  $('installAction').textContent = ios ? 'Понятно' : (installPrompt ? 'Установить' : 'Как установить');
+  installSheet.hidden = false;
+}
+$('installApple').onclick = () => showInstall('ios');
+$('installAndroid').onclick = () => showInstall('android');
+$('installClose').onclick = () => installSheet.hidden = true;
+$('installAction').onclick = async () => {
+  if (installPlatform === 'android' && installPrompt) {
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+    installSheet.hidden = true;
+  } else if (installPlatform === 'android') {
+    $('installContent').innerHTML = '<div class="install-mark android-mark">◆</div><h2>Установка через браузер</h2><p>Откройте меню браузера (⋮) и выберите «Установить приложение» или «Добавить на главный экран».</p>';
+    $('installAction').textContent = 'Готово';
+    installPlatform = 'done';
+  } else installSheet.hidden = true;
 };
+installSheet.addEventListener('click', e => { if (e.target === installSheet) installSheet.hidden = true; });
 pull();
 
 // ---------- смахивание большого плеера вниз ----------
@@ -1015,8 +1038,16 @@ function swapArt(t) {
 
 // ---------- полный экран и запрет масштабирования ----------
 if (tg?.initData && ['ios', 'android'].includes(tg.platform) && tg.isVersionAtLeast?.('8.0')) {
-  tg.requestFullscreen();
+  tg.requestFullscreen?.();
 }
+// Полноэкранный режим там, где браузер/установленное PWA это разрешает.
+const enterFullscreen = () => {
+  if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  }
+};
+document.addEventListener('pointerdown', enterFullscreen, { once: true, passive: true });
+window.addEventListener('appinstalled', () => { installPrompt = null; installSheet.hidden = true; });
 // iPhone игнорирует user-scalable=no, поэтому гасим щипок вручную
 ['gesturestart', 'gesturechange'].forEach(name => document.addEventListener(name, e => e.preventDefault(), { passive: false }));
 document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
