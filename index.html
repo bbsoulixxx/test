@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon.png?v=2">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 <main>
@@ -20,8 +20,8 @@
       <canvas id="glyph" aria-hidden="true"></canvas>
       <div id="dots"><i></i><i></i><i></i></div>
       <p id="waveInfo"></p>
-      <div class="wave-actions"><button id="wavePlay" class="pill">Слушать</button><button id="waveCfg" class="pill glass">Настроить</button></div>
-      <div id="waveModes" class="tabs" hidden><button data-m="fav">Любимое</button><button data-m="mix" class="on">Микс</button><button data-m="new">Незнакомое</button></div>
+      <div class="wave-actions"><button id="wavePlay" class="pill">Слушать</button><button id="waveCfg" class="pill glass icon" aria-label="Настроить волну"></button></div>
+      
     </div>
     <div id="mixesBox" hidden><h2>Миксы дня</h2><div id="mixes" class="hscroll"></div></div>
     <h2>Недавно играли</h2><div id="recent" class="hscroll"></div>
@@ -63,6 +63,7 @@
   <button id="grab" class="grab" aria-label="Свернуть: нажмите или смахните вниз"><i></i></button>
 </div>
 
+<div id="sheet" hidden><div class="card-sheet"><h2>Настроить волну</h2><p class="empty">Стиль</p><div id="chipsStyle" class="tabs"></div><p class="empty">Что играть</p><div id="waveModes" class="tabs"><button data-m="fav">Любимое</button><button data-m="mix" class="on">Микс</button><button data-m="new">Незнакомое</button></div><button id="sheetDone" class="pill">Готово</button></div></div>
 <nav>
   <button data-tab="home" class="on"><span class="icon" data-i="home"></span>Главная</button>
   <button data-tab="search"><span class="icon" data-i="search"></span>Поиск</button>
@@ -70,6 +71,6 @@
   <button data-tab="library"><span class="icon" data-i="library"></span>Медиатека</button>
 </nav>
 <audio id="audio" playsinline></audio>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

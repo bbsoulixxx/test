@@ -165,3 +165,10 @@ h1,h2,.wave h1{font-stretch:125%;letter-spacing:-.01em}.wave h1 span:last-child,
 .mix-art::after{background:radial-gradient(circle,transparent 55%,rgba(0,0,0,.55) 75%) 0 0/3.5px 3.5px,linear-gradient(transparent 55%,rgba(0,0,0,.75))}
 .mix-art strong{top:auto;bottom:8px;left:12px;right:12px;font-size:30px;font-stretch:140%;font-weight:850;color:#fff;white-space:nowrap}
 .wave{background:rgba(255,255,255,.03)}#glyph{height:150px}
+
+#art{transition:opacity .45s}
+#waveCfg{width:48px;padding:0;border-radius:50%}
+#sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:opacity .25s}#sheet.out{opacity:0}
+.card-sheet{width:100%;padding:4px 20px calc(24px + var(--safe));border-radius:28px 28px 0 0;background:linear-gradient(160deg,#17242e,#0a0a0a 60%);border-top:1px solid var(--line);transition:transform .3s var(--ease)}#sheet.out .card-sheet{transform:translateY(40px)}
+.card-sheet .tabs{flex-wrap:wrap;margin:0}.card-sheet .tabs .on{background:#cfe9ff;color:#0c1a24}.card-sheet .pill{width:100%;margin-top:22px;padding:14px;background:#cfe9ff;color:#0c1a24}
+.follow{display:block;margin:12px auto 0;padding:9px 20px;border-radius:99px;border:1px solid rgba(255,255,255,.4);font-weight:600}

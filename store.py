@@ -60,7 +60,8 @@ async def get_state(req):
 async def put_state(req):
     uid = user_id(req.headers.get("X-Auth", ""))
     body = await req.json()
-    data = json.dumps({"likes": list(body["likes"])[:1000], "recent": list(body["recent"])[:20]}, ensure_ascii=False)
+    data = json.dumps({"likes": list(body["likes"])[:1000], "recent": list(body["recent"])[:20],
+                       "follows": list(body.get("follows", []))[:500]}, ensure_ascii=False)
     await query(req.app, "execute",
         "INSERT INTO state VALUES ($1,$2) ON CONFLICT (uid) DO UPDATE SET data=$2", uid, data)
     return web.json_response({"ok": True})

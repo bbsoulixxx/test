@@ -38,6 +38,7 @@ try { heard = JSON.parse(localStorage.getItem('heard')) || []; } catch {}
 const audio = $('audio');
 const load = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch { return []; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} if (k === 'likes' || k === 'recent') push(); };
+let follows = load('follows');
 let likes = load('likes'), recent = load('recent'), queue = [], pos = 0;
 const time = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -82,6 +83,9 @@ function start(i) {
   $('artist').textContent = $('miniArtist').textContent = t.artist;
   $('art').src = $('miniArt').src = t.art;
   $('faces').replaceChildren(faces(t));
+  ['title', 'artist', 'faces', 'miniTitle', 'miniArtist', 'miniArt'].forEach(id => $(id).animate?.([{ opacity: 0 }, { opacity: 1 }], 450));
+  $('art').style.opacity = 0;
+  $('art').onload = $('art').onerror = () => { $('art').style.opacity = 1; };
   paintLike();
   $('seek').value = 0; $('seek').style.setProperty('--p', '0%'); $('cur').textContent = '0:00'; $('dur').textContent = time(t.duration);
   $('mini').hidden = false;
@@ -231,7 +235,7 @@ function artistPage(data, list) {
     .then(all => extra.append(...all.map(s => stat(s.service, s.count, s.label)))).catch(() => {});
   const top = el('div');
   render(top, data.tracks.slice(0, 10), 'Здесь нет доступных треков');
-  return [head(data, 'artist'), extra, likedBlock(data), el('h2', '', 'Популярные треки'), top,
+  return [head(data, 'artist'), extra, likedBlock(data), popularHead(data), top,
     ...releases(data.albums), ...shelf('Плейлисты', data.playlists, 'playlist')];
 }
 function head(data, kind) {
@@ -256,6 +260,7 @@ function head(data, kind) {
   play.disabled = !data.tracks.length;
   play.onclick = () => { queue = [...data.tracks]; start(0); };
   box.append(play);
+  if (kind === 'artist') box.append(followButton(data));
   return box;
 }
 async function open(kind, id) {
@@ -403,7 +408,12 @@ async function lyrics(t) {
   try {
     if (!found.has(t.id)) found.set(t.id, await findLyrics(t));
   } catch { return; }
-  const data = found.get(t.id);
+  let data = found.get(t.id);
+  if (!(data?.syncedLyrics || data?.plainLyrics)) {
+    const [artist, title] = names(t)[0];
+    const g = await fetch(`/api/genius?${new URLSearchParams({ artist, title })}`).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    if (g.text) found.set(t.id, data = { plainLyrics: `${g.text}\n\nИсточник: Genius` });
+  }
   if (id !== lyricsId || !(data?.syncedLyrics || data?.plainLyrics)) return;
   card.hidden = false;
   if (data.syncedLyrics) {
@@ -463,7 +473,7 @@ async function request(options = {}) {
 async function send() {
   clearTimeout(pushTimer); pushTimer = 0;
   try {
-    const body = JSON.stringify({ likes, recent });
+    const body = JSON.stringify({ likes, recent, follows });
     await request({ method: 'PUT', keepalive: body.length < 60000, headers: { 'Content-Type': 'application/json' }, body });
     dirty(false); $('sync').textContent = 'Данные сохраняются на сервере';
   } catch { $('sync').textContent = 'Не удалось сохранить, повторим позже'; }
@@ -486,6 +496,8 @@ async function pull() {
     if (data) {
       // несохранённые на этом устройстве лайки объединяем с серверными
       const extra = mine || first ? likes.filter(t => !data.likes.some(x => x.id === t.id)) : [];
+      follows = [...new Map([...(data.follows || []), ...(mine || first ? follows : [])].map(a => [a.id, a])).values()];
+      try { localStorage.setItem('follows', JSON.stringify(follows)); } catch {}
       likes = [...extra, ...data.likes]; recent = mine ? recent : data.recent;
       try { localStorage.setItem('likes', JSON.stringify(likes)); localStorage.setItem('recent', JSON.stringify(recent)); } catch {}
       library();
@@ -589,7 +601,7 @@ function openAllLiked() {
 }
 function drawLibrary() {
   const box = $('lib'), artists = new Map();
-  [...recent, ...likes].forEach(t => { if (t.artist_id && !artists.has(t.artist_id)) artists.set(t.artist_id, t); });
+  [...follows.map(a => ({ artist_id: a.id, artist: a.name, art: a.art })), ...recent, ...likes].forEach(t => { if (t.artist_id && !artists.has(t.artist_id)) artists.set(t.artist_id, t); });
   const rows = [...artists.values()].map(t => ({ kind: 'artist', title: t.artist, art: t.art, id: t.artist_id }));
   if (alpha) rows.sort((a, b) => a.title.localeCompare(b.title, 'ru'));
   const liked = { kind: 'playlist', title: 'Любимые треки' };
@@ -644,7 +656,10 @@ async function waveTracks(exclude) {
   const own = shuffled(base);
   const list = waveMode === 'fav' ? [...own.slice(0, 15), ...shuffled(fresh).slice(0, 5)]
     : waveMode === 'new' ? fresh : [...own.slice(0, 7), ...shuffled(fresh).slice(0, 15)];
-  return shuffled(list).filter(t => !exclude.has(t.id));
+  if (!styles.size) return shuffled(list).filter(t => !exclude.has(t.id));
+  const match = t => [...styles].some(k => STYLES[k][1].test(t.genre || ''));
+  const extra = await Promise.all([...styles].map(k => fetch(`/api/search?q=${encodeURIComponent(k)}`).then(r => r.json()).then(d => d.tracks || []).catch(() => [])));
+  return unique(shuffled([...list.filter(match), ...extra.flat()])).filter(t => !exclude.has(t.id));
 }
 async function extendWave() {
   if (waveBusy) return;
@@ -674,13 +689,11 @@ function mixCard(own, i) {
   img.src = own[0].art;
   art.append(pix, el('strong', '', `MIX ${i + 1}`));
   card.append(art, el('b', '', `Микс дня ${i + 1}`), el('span', '', `${own[0].artist} и похожее`));
-  card.onclick = async () => {
-    if (card.classList.contains('busy')) return;
-    card.classList.add('busy');
-    const list = unique([...own.slice(0, 5), ...shuffled(await related(own.slice(0, 2)))]);
-    card.classList.remove('busy');
-    queue = list; start(0);
-  };
+  card.onclick = () => subPage(async node => {
+    const tracks = unique([...own.slice(0, 5), ...shuffled(await related(own.slice(0, 2)))]);
+    const list = el('div'); render(list, tracks, 'Не удалось собрать микс');
+    node.append(head({ title: `Микс дня ${i + 1}`, art: own[0].art, artist: '', tracks }, 'playlist'), list);
+  });
   return card;
 }
 $('wavePlay').onclick = async () => {
@@ -692,7 +705,7 @@ $('wavePlay').onclick = async () => {
   if (!list.length) return $('waveInfo').textContent = 'Не удалось подобрать треки, попробуйте ещё раз';
   waveQueue = queue = list; start(0);
 };
-$('waveCfg').onclick = () => $('waveModes').hidden = !$('waveModes').hidden;
+$('waveCfg').onclick = () => sheet(true);
 document.querySelectorAll('#waveModes button').forEach(b => b.onclick = () => {
   waveMode = b.dataset.m;
   document.querySelectorAll('#waveModes button').forEach(x => x.classList.toggle('on', x === b));
@@ -776,7 +789,7 @@ Object.assign(ICON, {
 });
 function paintNav() {
   document.querySelectorAll('nav button[data-tab]').forEach(b => icon(b.querySelector('.icon'), b.dataset.tab + (b.classList.contains('on') ? 'Filled' : '')));
-  icon($('navPlay').querySelector('.icon'), audio.paused ? 'navPlay' : 'navPlayFilled');
+  icon($('navPlay').querySelector('.icon'), 'navPlay');
 }
 document.querySelectorAll('nav button[data-tab]').forEach(b => b.addEventListener('click', paintNav));
 audio.addEventListener('play', paintNav);
@@ -868,5 +881,76 @@ function pixelEye(ctx, w, h, time, energy) {
     ctx.fillRect(x - size / 2, y - size / 2, size, size);
   }
   ctx.globalAlpha = 1;
+}
+// ---------- значок медиатеки: папка с разрезом и сердцем ----------
+const TOP = 'M4 7.5V6a3 3 0 0 1 3-3h2.5l2 2H17a3 3 0 0 1 3 2.5Z';
+const BODY = 'M3 11a1.5 1.5 0 0 1 1.5-1.5h15A1.5 1.5 0 0 1 21 11v6a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z';
+const HEARTH = 'M12 18.2s-3.6-2-3.6-4.3c0-1.9 2.400-2.5 3.6-.9 1.2-1.6 3.6-1 3.6.9 0 2.3-3.6 4.3-3.6 4.3Z';
+ICON.library = wrap('stroke', '0 0 24 24', `<path d="${TOP}"/><path d="${BODY}"/><path d="${HEARTH}"/>`);
+ICON.libraryFilled = ICON.folderHeart = wrap('fill', '0 0 24 24', `<path d="${TOP}"/><path fill-rule="evenodd" d="${BODY}${HEARTH}"/>`);
+ICON.tune = wrap('stroke', '0 0 24 24', '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/>');
+icon($('waveCfg'), 'tune');
+paintNav();
+
+// ---------- окно настройки волны ----------
+const STYLES = { 'hip hop': ['Хип-хоп', /hip|rap|рэп|trap/i], pop: ['Поп', /pop|поп/i], electronic: ['Электроника', /electro|house|techno|edm/i], rock: ['Рок', /rock|рок|punk|metal/i], phonk: ['Фонк', /phonk|фонк/i] };
+const styles = new Set();
+async function sheet(open) {
+  const box = $('sheet');
+  if (open) { box.hidden = false; box.classList.add('out'); void box.offsetWidth; box.classList.remove('out'); }
+  else { box.classList.add('out'); await wait(250); box.hidden = true; }
+}
+$('chipsStyle').replaceChildren(...Object.entries(STYLES).map(([k, [label]]) => {
+  const b = el('button', '', label);
+  b.onclick = () => b.classList.toggle('on', !styles.delete(k) && !!styles.add(k));
+  return b;
+}));
+$('sheetDone').onclick = () => sheet(false);
+$('sheet').onclick = e => { if (e.target === $('sheet')) sheet(false); };
+
+// ---------- отдельные страницы, подписки, все треки артиста ----------
+function subPage(fill) {
+  const node = el('div'), link = el('button', 'icon back'), wheel = loader();
+  icon(link, 'back'); link.setAttribute('aria-label', 'Назад'); link.onclick = back;
+  node.append(link, wheel);
+  fade(() => { stack.push({ node }); show(); });
+  Promise.resolve(fill(node)).catch(() => node.append(el('p', 'empty', 'Не удалось загрузить'))).finally(() => wheel.remove());
+}
+function followButton(a) {
+  const b = el('button', 'follow');
+  const paint = () => b.textContent = follows.some(x => x.id === a.id) ? 'Вы подписаны' : 'Подписаться';
+  b.onclick = () => {
+    follows = follows.some(x => x.id === a.id) ? follows.filter(x => x.id !== a.id) : [{ id: a.id, name: a.name, art: a.art }, ...follows];
+    save('follows', follows); push(); paint(); drawLibrary();
+  };
+  paint();
+  return b;
+}
+function popularHead(artist) {
+  const row = el('div', 'row'), all = el('button', 'tool', 'Показать все');
+  all.onclick = () => subPage(node => {
+    const list = el('div'), end = el('p', 'empty'), tracks = [];
+    let next = '', busy = false;
+    node.append(el('h1', '', artist.name), list, end);
+    const more = async () => {
+      if (busy) return;
+      busy = true; end.textContent = 'Подгружаем…';
+      try {
+        const r = await fetch(`/api/tracks/${artist.id}?offset=${encodeURIComponent(next)}`);
+        if (!r.ok) throw r.status;
+        const data = await r.json(), from = tracks.length;
+        tracks.push(...data.tracks); next = data.next;
+        list.append(...data.tracks.map((t, i) => item(t, 'track', () => { queue = [...tracks]; start(from + i); })));
+        end.textContent = next ? '' : 'Это все треки';
+        busy = false;
+        if (!next) watch.disconnect(); else { watch.unobserve(end); watch.observe(end); }
+      } catch { end.textContent = 'Нажмите, чтобы повторить'; busy = false; }
+    };
+    const watch = new IntersectionObserver(x => x[0].isIntersecting && more(), { rootMargin: '600px' });
+    end.onclick = more;
+    watch.observe(end);
+  });
+  row.append(el('h2', '', 'Популярные треки'), all);
+  return row;
 }
 library();

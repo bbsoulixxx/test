@@ -1,6 +1,7 @@
 # SoundCloud api-v2 (логика из soundcloud.rs вашего проекта)
 import asyncio
 import re
+from urllib.parse import parse_qs, urlsplit
 import aiohttp
 
 API = "https://api-v2.soundcloud.com"
@@ -38,6 +39,7 @@ def card(t):
     user = t.get("user") or {}
     art = t.get("artwork_url") or user.get("avatar_url") or ""
     return {"id": t["id"], "artist_id": user.get("id"), "title": t.get("title", ""), "artist": user.get("username", ""), "avatar": user.get("avatar_url") or "",
+            "genre": t.get("genre") or "",
             "artists": (t.get("publisher_metadata") or {}).get("artist") or "",
             "art": art.replace("-large", "-t500x500"), "duration": t.get("duration", 0) // 1000}
 
@@ -151,3 +153,11 @@ async def avatars(http, names):
         u = next((u for u in found if u.get("username", "").casefold() == name.casefold()), None)
         return name, (u or {}).get("avatar_url") or ""
     return dict(await asyncio.gather(*map(one, names)))
+
+async def all_tracks(http, user_id, offset=""):
+    params = {"limit": 30, "linked_partitioning": 1}
+    if offset:
+        params["offset"] = offset
+    data = await get(http, f"{API}/users/{user_id}/tracks", params)
+    next_offset = parse_qs(urlsplit(data.get("next_href") or "").query).get("offset", [""])[0]
+    return {"tracks": [card(t) for t in data.get("collection", []) if playable(t)], "next": next_offset}
