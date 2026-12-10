@@ -9,13 +9,12 @@
 <meta name="apple-mobile-web-app-title" content="Lirix">
 <link rel="apple-touch-icon" href="icon.png?v=2">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
-<div id="ambient" aria-hidden="true"></div>
 <main>
   <section id="home">
-    <div class="wave">
+    <div class="wave"><div id="ambient" aria-hidden="true"></div>
       <h1><span>Моя</span> Волна</h1>
       <canvas id="glyph" aria-hidden="true"></canvas>
       <div id="dots"><i></i><i></i><i></i></div>
@@ -66,9 +65,10 @@
 <nav>
   <button data-tab="home" class="on"><span class="icon" data-i="home"></span>Главная</button>
   <button data-tab="search"><span class="icon" data-i="search"></span>Поиск</button>
+  <button id="navPlay" aria-label="Открыть плеер"><span class="icon" data-i="navPlay"></span>Плеер</button>
   <button data-tab="library"><span class="icon" data-i="library"></span>Медиатека</button>
 </nav>
 <audio id="audio" playsinline></audio>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

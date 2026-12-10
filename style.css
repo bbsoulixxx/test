@@ -144,3 +144,13 @@ body{isolation:isolate}main{background:rgba(12,12,13,.72)}
 .mix-art small,.mix-art strong{position:absolute;z-index:1;left:12px;text-shadow:0 1px 6px #000}.mix-art small{top:12px;font-size:12px;font-weight:600}
 .mix-art strong{top:26px;font-size:40px;line-height:1.1;color:var(--tint)}
 .mix.busy{opacity:.5;pointer-events:none}
+
+/* чёрная главная, свечение только внутри волны */
+:root{--panel:#000;--bg-canvas:#000}
+main{background:#000;margin:0;border-radius:0;padding-left:16px;padding-right:16px}
+.wave #ambient{position:absolute;z-index:-1;inset:-30px;height:auto;opacity:.55;mask-image:none;-webkit-mask-image:none}
+/* пиксели и номера миксов не должны лезть поверх мини-плеера */
+.wave,.mix-art{isolation:isolate}
+#mini{z-index:5;background:#111}nav{z-index:5}#full{z-index:10}
+/* без овала у активной вкладки */
+nav .on .icon{background:none}

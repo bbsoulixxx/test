@@ -739,3 +739,28 @@ function frame(now) {
   pixelWave(ctx, w, h, phase, energy * (.8 + .2 * Math.sin(now / 180)), 6, '#cfe9ff');
 }
 requestAnimationFrame(frame);
+
+// ---------- нижняя панель: активная вкладка залита белым, play открывает плеер ----------
+Object.assign(ICON, {
+  homeFilled: wrap('stroke', '0 0 24 24', `<g stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" d="M20.6398 19.2398C20.3998 20.6498 19.0298 21.8098 17.5998 21.8098H6.39978C4.95978 21.8098 3.59978 20.6598 3.35978 19.2398L2.02978 11.2798C1.85978 10.2998 2.35978 8.98985 3.13978 8.36985L10.0698 2.81985C11.1298 1.96985 12.8598 1.96985 13.9298 2.82985L20.8598 8.36985C21.6298 8.98985 22.1298 10.2998 21.9698 11.2798L20.6398 19.2398Z"/><path d="M12 18V15" stroke="var(--bg-canvas)" stroke-width="1.8"/></g>`).replace('fill="none"', ''),
+  searchFilled: ICON.search.replace('<path', '<circle cx="11" cy="11" r="9" fill="currentColor"/><path').replace(/<path d="M18\.9/, '<path fill="currentColor" d="M18.9'),
+  libraryFilled: ICON.folderHeart,
+  navPlay: wrap('stroke', '0 0 24 24', '<path d="M4 12.0004V8.44038C4 4.02038 7.13 2.21038 10.96 4.42038L14.05 6.20038L17.14 7.98038C20.97 10.1904 20.97 13.8104 17.14 16.0204L14.05 17.8004L10.96 19.5804C7.13 21.7904 4 19.9804 4 15.5604V12.0004Z"/>'),
+  navPlayFilled: wrap('stroke', '0 0 24 24', '<path fill="currentColor" d="M4 12.0004V8.44038C4 4.02038 7.13 2.21038 10.96 4.42038L14.05 6.20038L17.14 7.98038C20.97 10.1904 20.97 13.8104 17.14 16.0204L14.05 17.8004L10.96 19.5804C7.13 21.7904 4 19.9804 4 15.5604V12.0004Z"/>')
+});
+function paintNav() {
+  document.querySelectorAll('nav button[data-tab]').forEach(b => icon(b.querySelector('.icon'), b.dataset.tab + (b.classList.contains('on') ? 'Filled' : '')));
+  icon($('navPlay').querySelector('.icon'), audio.paused ? 'navPlay' : 'navPlayFilled');
+}
+document.querySelectorAll('nav button[data-tab]').forEach(b => b.addEventListener('click', paintNav));
+audio.addEventListener('play', paintNav);
+audio.addEventListener('pause', paintNav);
+$('navPlay').onclick = () => {
+  if (!queue.length) {
+    if (!recent.length) return document.querySelector('nav [data-tab="search"]').click(); // играть пока нечего
+    queue = [...recent];
+    start(0);
+  }
+  $('full').hidden = false;
+};
+paintNav();
