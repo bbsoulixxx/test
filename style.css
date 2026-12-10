@@ -203,3 +203,15 @@ nav{padding-left:max(8px,calc(50% - 340px));padding-right:max(8px,calc(50% - 340
 @media (max-width:360px){h1{font-size:24px}.card,.card .cover,.card .cover img,.card>img{width:118px}.card .cover img{height:118px}#full{padding-left:16px;padding-right:16px}#play,#full #play svg{width:76px!important;height:76px!important}#full #prev svg,#full #next svg{width:34px!important;height:34px!important}}
 @media (max-height:700px){#art{width:min(100%,38vh);margin:8px auto 14px}.wave{padding-top:18px}#glyph{height:100px}.wave h1{font-size:34px}}
 @media (min-width:700px){.grid{grid-template-columns:repeat(5,1fr)}}
+/* исправления по скриншотам */
+html,body{overflow-x:hidden}
+.meta span.faces{display:inline-flex;overflow:visible}
+#mini .meta b span{display:inline}
+.back{margin-bottom:12px}.back:has(+ .artist-head){margin-bottom:-44px}
+.plain-head{padding-top:4px}.radio-hero{padding-top:8px}
+.artist-head{margin-left:0;margin-right:0}.artist-head>*{margin-left:0;margin-right:0}
+.artist-head .hero-img{width:min(100vw,680px);max-width:none;margin-left:calc(50% - min(50vw,340px))}
+.actions{gap:8px}.actions .follow{white-space:nowrap;padding:8px 14px;font-size:14px}.actions .icon{flex:none;min-width:40px}
+.actions i{min-width:0}.thumb{flex:none}
+@media (max-width:430px){.artist-head .thumb{display:none}}
+.stats{justify-items:start}
