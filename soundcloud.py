@@ -95,6 +95,10 @@ async def playlist(http, playlist_id):
     tracks = [full.get(t["id"], t) for t in items]
     return {**collection(data), "tracks": [card(t) for t in tracks if playable(t)]}
 
+async def related(http, track_id):
+    items = await part(http, f"/tracks/{track_id}/related", limit=20)
+    return {"tracks": [card(t) for t in items if playable(t)]}
+
 async def track(http, track_id):
     return card(await get(http, f"{API}/tracks/{track_id}"))
 

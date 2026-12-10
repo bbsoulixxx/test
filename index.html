@@ -7,15 +7,20 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Lirix">
-<link rel="apple-touch-icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png?v=2">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <main>
   <section id="home">
-    <h1>Главная</h1>
-    <div id="hero" class="hero"></div>
+    <div class="wave"><i></i><i></i>
+      <h1><span>Моя</span> Волна</h1>
+      <p id="waveInfo"></p>
+      <div class="wave-actions"><button id="wavePlay" class="pill">Слушать</button><button id="waveCfg" class="pill glass">Настроить</button></div>
+      <div id="waveModes" class="tabs" hidden><button data-m="fav">Любимое</button><button data-m="mix" class="on">Микс</button><button data-m="new">Незнакомое</button></div>
+    </div>
+    <div id="mixesBox" hidden><h2>Миксы дня</h2><div id="mixes" class="hscroll"></div></div>
     <h2>Недавно играли</h2><div id="recent" class="hscroll"></div>
   </section>
   <section id="search" hidden>
@@ -24,30 +29,34 @@
     <div id="results"></div>
   </section>
   <section id="library" hidden>
-    <h1>Медиатека</h1>
+    <div class="libhead"><span id="avatar"></span><h1>Моя медиатека</h1><button id="libSearch" class="icon" data-i="search" aria-label="Поиск"></button></div>
+    <div class="tabs" id="chips"><button data-f="playlist">Плейлисты</button><button data-f="artist">Исполнители</button></div>
+    <div class="row"><button id="sort" class="tool">⇅ <span>Недавние</span></button><button id="gridBtn" class="icon" data-i="grid" aria-label="Сетка или список"></button></div>
+    <div id="lib"></div>
     <button id="install" class="pill">Добавить на экран «Домой»</button><p id="sync" class="empty"></p>
-    <h2>Любимые треки</h2><div id="likes"></div>
   </section>
   <section id="detail" hidden></section>
 </main>
 
 <div id="mini" hidden>
-  <img id="miniArt" class="disc" alt="">
-  <div class="meta"><b id="miniTitle"></b><span id="miniArtist"></span></div>
+  <img id="miniArt" alt="">
+  <div class="meta"><b><span id="miniTitle"></span> • <span id="miniArtist"></span></b><small class="devname">Выбрать устройство</small></div>
+  <button id="miniLike" class="icon" data-i="add" aria-label="В любимые"></button>
   <button id="miniPlay" class="icon" data-i="play" aria-label="Играть или пауза"></button>
-  <button id="miniNext" class="icon" data-i="next" aria-label="Дальше"></button>
+  <i class="bar"></i>
 </div>
 
 <div id="full" hidden>
   <canvas id="bg" width="64" height="64" aria-hidden="true"></canvas>
   <header><button id="close" class="icon" data-i="down" aria-label="Свернуть"></button><span>Сейчас играет</span><i></i></header>
   <img id="art" alt="">
-  <div class="row"><div class="meta"><b id="title"></b><button id="artist" class="artist"></button></div><button id="like" class="icon" data-i="heart" aria-label="В любимые"></button></div>
+  <div class="row"><div class="meta"><b id="title"></b><button id="artist" class="artist"></button></div><button id="like" class="icon" data-i="add" aria-label="В любимые"></button></div>
   <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Перемотка">
   <div class="row time"><span id="cur">0:00</span><span id="dur">0:00</span></div>
-  <div class="controls"><button id="prev" class="icon" data-i="prev" aria-label="Назад"></button><button id="play" class="icon" data-i="play" aria-label="Играть или пауза"></button><button id="next" class="icon" data-i="next" aria-label="Дальше"></button></div>
-  <h2>Текст</h2><div id="lyrics"></div>
-  <h2>Очередь</h2><div id="queue"></div>
+  <div class="row controls"><button id="shuffle" class="icon toggle" data-i="shuffle" aria-label="Перемешать"></button><button id="prev" class="icon" data-i="prev" aria-label="Назад"></button><button id="play" class="icon" data-i="play" aria-label="Играть или пауза"></button><button id="next" class="icon" data-i="next" aria-label="Дальше"></button><button id="repeat" class="icon toggle" data-i="repeat" aria-label="Повтор"></button></div>
+  <div class="row extra"><button id="device" class="tool"><span class="icon" data-i="phones"></span><span class="devname">Выбрать устройство</span></button><i></i><button id="share" class="icon" data-i="share" aria-label="Поделиться"></button><button id="toQueue" class="icon" data-i="queue" aria-label="Очередь"></button></div>
+  <div id="lyricsCard" class="panel" hidden><h2>Текст</h2><div id="lyrics"></div></div>
+  <h2 id="queueHead">Очередь</h2><div id="queue"></div>
   <button id="grab" class="grab" aria-label="Свернуть: нажмите или смахните вниз"><i></i></button>
 </div>
 
@@ -57,6 +66,6 @@
   <button data-tab="library"><span class="icon" data-i="library"></span>Медиатека</button>
 </nav>
 <audio id="audio" playsinline></audio>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

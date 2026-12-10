@@ -92,5 +92,6 @@ app.add_routes([web.get("/", page("index.html")), web.get("/style.css", page("st
                 web.get(r"/api/artist/{id:\d+}", api(sc.artist)),
                 web.get(r"/api/playlist/{id:\d+}", api(sc.playlist)),
                 web.get(r"/api/track/{id:\d+}", api(sc.track)),
+                web.get(r"/api/related/{id:\d+}", api(sc.related)),
                 web.get(r"/api/stream/{id:\d+}", api_stream)])
 web.run_app(app, port=int(os.environ.get("PORT", 8080)))

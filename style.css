@@ -76,3 +76,49 @@ main{transition:opacity .18s ease}main.out{opacity:0}
 .liked-art svg{width:15px;height:15px}
 .tabs{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto}
 .tabs button{padding:8px 16px;border-radius:99px;background:var(--raised);transition:background .2s,color .2s}.tabs .on{background:#fff;color:#000}
+
+/* свайп вниз и кнопка установки */
+#full{overscroll-behavior:contain;transition:opacity .2s ease,top .2s ease,bottom .2s ease}
+#full .grab{position:sticky;bottom:0;display:flex;justify-content:center;align-items:center;width:100%;height:44px;margin-top:12px;touch-action:none;background:linear-gradient(transparent,rgba(0,0,0,.85))}
+.grab i{width:48px;height:5px;border-radius:9px;background:rgba(255,255,255,.55)}
+#install{margin-top:0}
+
+/* загрузка */
+.loader{position:fixed;left:50%;top:50%;width:36px;height:36px;margin:-18px;border-radius:50%;border:3px solid var(--line);border-top-color:#fff;animation:turn .8s linear infinite,fadein .4s;pointer-events:none}
+@keyframes turn{to{transform:rotate(360deg)}}
+/* медиатека */
+.libhead{display:flex;align-items:center;gap:12px;margin-bottom:14px}.libhead h1{flex:1;margin:0;font-size:24px}
+#avatar{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff;color:#000;font-weight:700}
+#chips button{border:1px solid var(--line)}.tool{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600}
+.lib img,.tile{width:68px;height:68px;border-radius:6px;flex:none}.lib.artist img{border-radius:50%}.lib .meta b{font-size:17px}.track.lib{padding:7px 0}
+.tile{display:grid;place-items:center;background:linear-gradient(135deg,#444,#eee);color:#fff}.tile svg{width:32px;height:32px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.grid .card{min-width:0}.grid img,.grid .tile{width:100%;height:auto;aspect-ratio:1}.grid .tile{display:grid;margin-bottom:8px}
+/* мини-плеер */
+#mini{border-radius:10px;isolation:isolate;overflow:hidden;background:#111;gap:8px;bottom:calc(68px + var(--safe))}
+#mini::before{content:"";position:absolute;inset:-30px;z-index:-1;background:var(--art) center/cover;filter:blur(24px) brightness(.4)}
+#miniArt{width:44px;height:44px;border-radius:6px}#mini .meta b span:last-child{color:var(--muted)}#mini small{font-size:12px;color:var(--muted)}
+.bar{position:absolute;left:8px;bottom:0;height:2px;width:calc(var(--p,0%) * .95);background:#fff}
+/* большой плеер */
+#full #bg{filter:blur(18px) brightness(.5) saturate(1.5)}
+#full::before{content:"";position:fixed;inset:0;background:linear-gradient(transparent,rgba(0,0,0,.75));pointer-events:none}
+#art{width:min(100%,46vh);border-radius:8px}
+.controls{justify-content:space-between;gap:0}.controls .toggle svg{width:24px!important;height:24px!important}.toggle{color:var(--muted)}.toggle.on{color:#fff;background:var(--active);border-radius:50%}
+.extra{margin-top:12px}.extra i{flex:1}.extra .tool{font-size:13px}
+.panel{margin-top:20px;padding:4px 18px 16px;border-radius:16px;background:rgba(255,255,255,.1)}.panel h2{margin-top:12px;font-size:17px}
+
+/* крупные значки плеера */
+#play{width:96px;height:96px;background:none;color:#fff}#full #play svg{width:96px!important;height:96px!important}
+#full #prev svg,#full #next svg{width:46px!important;height:46px!important}#prev,#next{min-width:52px}.controls .toggle{min-width:40px}
+#miniPlay svg{width:36px;height:36px}
+/* значок SoundCloud на обложках */
+.cover{position:relative;display:block;flex:none;line-height:0}.card .cover{margin-bottom:8px}.card .cover img{margin:0}.grid .cover img{width:100%}
+.badge-sc{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(0,0,0,.3);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.badge-sc svg{width:10px;height:10px}.sm .badge-sc{right:2px;bottom:2px;width:18px;height:18px}.lg .badge-sc{right:6px;bottom:6px;width:24px;height:24px}.lg .badge-sc svg{width:13px;height:13px}
+.card.round .badge-sc{display:none}
+/* Моя Волна */
+.wave{position:relative;overflow:hidden;isolation:isolate;border-radius:24px;background:#0a0a0a;text-align:center;padding:40px 16px 24px}
+.wave i{position:absolute;z-index:-1;width:75%;aspect-ratio:1;border-radius:42% 58% 60% 40%;background:#cfe9ff;opacity:.3;filter:blur(40px);left:-10%;top:-20%;animation:blob 11s ease-in-out infinite alternate}
+.wave i+i{left:auto;top:auto;right:-15%;bottom:-30%;background:#3f93cb;animation-duration:8s;animation-direction:alternate-reverse}
+@keyframes blob{to{transform:translate(35%,25%) rotate(140deg) scale(1.2)}}
+.wave h1{font-size:44px;line-height:1;margin:0 0 12px}.wave h1 span{display:block;font-weight:300}.wave p{font-size:13px;color:var(--muted);min-height:34px}
+.wave-actions{display:flex;justify-content:center;gap:10px}.wave .pill{background:#cfe9ff;color:#0c1a24}.wave .pill.glass{background:rgba(255,255,255,.1);color:#fff}.wave .tabs{justify-content:center;margin:14px 0 0}
