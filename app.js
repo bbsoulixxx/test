@@ -159,7 +159,7 @@ function show() {
   ['home', 'search', 'library'].forEach(n => $(n).hidden = !!page || n !== tab);
   $('detail').hidden = !page;
   if (page) { page.node.refresh?.(); $('detail').replaceChildren(page.node); }
-  page ? tg?.BackButton?.show() : tg?.BackButton?.hide();
+  tg?.BackButton?.hide();
 }
 const back = () => fade(() => { stack.pop(); show(); });
 tg?.BackButton?.onClick(() => $('full').hidden ? back() : closeFull());
@@ -333,7 +333,7 @@ $('artist').onclick = async () => {
 
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
-  fade(() => { tab = b.dataset.tab; stack = []; show(); });
+  view++; main.classList.remove('out'); tab = b.dataset.tab; stack = []; show(); scrollTo(0, 0);
 });
 let timer, seq = 0;
 $('q').oninput = () => {
@@ -646,6 +646,7 @@ function drawLibrary() {
   const sig = [grid, libFilter, likes.length, ...rows.map(r => r.id + r.art)].join();
   if (box.dataset.sig === sig && box.children.length) return;
   box.dataset.sig = sig;
+  box.animate?.([{ opacity: 0 }, { opacity: 1 }], 300); // смена вида медиатеки
   box.replaceChildren(...[liked, ...rows].filter(x => !libFilter || x.kind === libFilter).map(x => {
     const node = item({ art: x.art || '', title: x.title, artist: x.kind === 'artist' ? 'Исполнитель' : `Плейлист • Треков: ${likes.length}` },
       grid ? 'card lib' : 'track lib', () => x.kind === 'artist' ? open('artist', x.id) : openAllLiked());
@@ -760,7 +761,7 @@ library();
 let edge = null;
 document.addEventListener('touchstart', e => {
   const p = e.touches[0], target = $('full').hidden ? (stack.length ? main : null) : $('full');
-  edge = target && e.touches.length === 1 && p.clientX <= 30 ? { x: p.clientX, y: p.clientY, dx: 0, target } : null;
+  edge = target && e.touches.length === 1 && p.clientX <= 40 ? { x: p.clientX, y: p.clientY, dx: 0, target } : null;
 }, { passive: true });
 document.addEventListener('touchmove', e => {
   if (!edge) return;
@@ -1011,3 +1012,11 @@ function swapArt(t) {
   next.onload = next.onerror = apply;
   next.src = t.art;
 }
+
+// ---------- полный экран и запрет масштабирования ----------
+if (tg?.initData && ['ios', 'android'].includes(tg.platform) && tg.isVersionAtLeast?.('8.0')) {
+  tg.requestFullscreen();
+}
+// iPhone игнорирует user-scalable=no, поэтому гасим щипок вручную
+['gesturestart', 'gesturechange'].forEach(name => document.addEventListener(name, e => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });

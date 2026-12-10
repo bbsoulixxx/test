@@ -215,3 +215,17 @@ html,body{overflow-x:hidden}
 .actions i{min-width:0}.thumb{flex:none}
 @media (max-width:430px){.artist-head .thumb{display:none}}
 .stats{justify-items:start}
+
+/* без стрелок «назад»: возврат свайпом от левого края */
+.back{display:none!important}
+/* фейд остаётся только у страниц, смены трека и вида медиатеки */
+.track,.card,.mix,.line,.plain,.empty,.panel,.head,.liked,.stat,.verified,.follow,.faces img,#mini,#lib>*,nav .icon svg,.icon>svg,.wave{animation:none}
+button{transition:transform .15s}nav button,nav .icon{transition:none}nav button:active{transform:none}
+
+/* без масштабирования и под статус-бар на весь экран */
+html,body{overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-x pan-y}
+:root{--top:calc(env(safe-area-inset-top,0px) + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px))}
+main{overflow-x:clip;padding-top:calc(20px + var(--top))}
+.artist-head{margin-top:calc(-20px - var(--top))}
+.back:has(+ .artist-head){margin-bottom:0}
+#full{padding-top:calc(8px + var(--top))}
