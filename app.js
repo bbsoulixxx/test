@@ -46,6 +46,8 @@ function item(t, kind, onTap) {
   const title = document.createElement('b'), artist = document.createElement('span');
   b.className = kind; img.src = t.art; img.alt = ''; img.loading = 'lazy';
   title.textContent = t.title; artist.textContent = t.artist;
+  const faceRow = kind.startsWith('track') ? faces(t) : null;
+  if (faceRow) artist.prepend(faceRow);
   const cover = coverOf(img, kind.startsWith('card') ? 'lg' : 'sm');
   if (kind.startsWith('card')) b.append(cover, title, artist);
   else { m.className = 'meta'; m.append(title, artist); b.append(cover, m); }
@@ -79,6 +81,7 @@ function start(i) {
   $('artist').classList.remove('tapped');
   $('artist').textContent = $('miniArtist').textContent = t.artist;
   $('art').src = $('miniArt').src = t.art;
+  $('faces').replaceChildren(faces(t));
   paintLike();
   $('seek').value = 0; $('seek').style.setProperty('--p', '0%'); $('cur').textContent = '0:00'; $('dur').textContent = time(t.duration);
   $('mini').hidden = false;
@@ -444,38 +447,60 @@ let syncKey = urlKey || load('key')[0] || '', synced = false, pushTimer;
 if (urlKey) try { localStorage.setItem('key', JSON.stringify([urlKey])); } catch {}
 const auth = () => ({ 'X-Auth': tg?.initData ? `tg:${tg.initData}` : `key:${syncKey}` });
 
-function push() {
-  if (!synced) return; // пока не скачали, не затираем то, что на сервере
-  clearTimeout(pushTimer);
-  pushTimer = setTimeout(() => {
-    pushTimer = 0;
-    fetch('/api/state', { method: 'PUT', keepalive: true, headers: { ...auth(), 'Content-Type': 'application/json' }, body: JSON.stringify({ likes, recent }) })
-      .then(r => { if (!r.ok) throw r.status; }).catch(() => $('sync').textContent = 'Не удалось сохранить на сервере');
-  }, 600);
-}
-async function pull() {
-  if (!tg?.initData && !syncKey) return $('sync').textContent = 'Откройте через бота, чтобы включить сохранение';
-  try {
-    const r = await fetch('/api/state', { headers: auth() });
-    if (!r.ok) throw r.status;
-    const { data, key } = await r.json();
-    const first = !synced && !load('synced')[0];
-    syncKey = key; synced = true;
-    if (data) {
-      // при самом первом входе не теряем лайки, поставленные на этом устройстве
-      const extra = first ? likes.filter(t => !data.likes.some(x => x.id === t.id)) : [];
-      likes = [...data.likes, ...extra]; recent = data.recent;
-      try { localStorage.setItem('likes', JSON.stringify(likes)); localStorage.setItem('recent', JSON.stringify(recent)); } catch {}
-      library();
-      if (extra.length) push();
-    } else push();
-    try { localStorage.setItem('synced', '[1]'); } catch {}
-    $('sync').textContent = 'Данные сохраняются на сервере';
-  } catch (e) {
-    $('sync').textContent = e === 503 ? 'База данных не подключена: сохраняется только на устройстве' : 'Нет связи с сохранением';
+const dirty = on => { try { on ? localStorage.setItem('dirty', '1') : localStorage.removeItem('dirty'); } catch {} };
+const isDirty = () => { try { return !!localStorage.getItem('dirty'); } catch { return false; } };
+async function request(options = {}) {
+  // бесплатный сервер просыпается до минуты, поэтому повторяем
+  for (let i = 0; ; i++) {
+    try {
+      const r = await fetch('/api/state', { ...options, headers: { ...auth(), ...options.headers } });
+      if (r.ok) return r.json();
+      if (r.status === 401 || r.status === 503 || i >= 5) throw r.status;
+    } catch (e) { if (e === 401 || e === 503 || i >= 5) throw e; }
+    await new Promise(done => setTimeout(done, 2000 * (i + 1)));
   }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !pushTimer) pull(); });
+async function send() {
+  clearTimeout(pushTimer); pushTimer = 0;
+  try {
+    const body = JSON.stringify({ likes, recent });
+    await request({ method: 'PUT', keepalive: body.length < 60000, headers: { 'Content-Type': 'application/json' }, body });
+    dirty(false); $('sync').textContent = 'Данные сохраняются на сервере';
+  } catch { $('sync').textContent = 'Не удалось сохранить, повторим позже'; }
+}
+function push() {
+  dirty(true);
+  if (!synced) return void pull();
+  clearTimeout(pushTimer); pushTimer = setTimeout(send, 600);
+}
+let pulling = false;
+async function pull() {
+  if (!tg?.initData && !syncKey) return $('sync').textContent = 'Откройте через бота, чтобы включить сохранение';
+  if (pulling) return;
+  pulling = true;
+  try {
+    const { data, key } = await request();
+    const mine = isDirty(), first = !load('synced')[0];
+    syncKey = key; synced = true;
+    try { localStorage.setItem('key', JSON.stringify([key])); localStorage.setItem('synced', '[1]'); } catch {}
+    if (data) {
+      // несохранённые на этом устройстве лайки объединяем с серверными
+      const extra = mine || first ? likes.filter(t => !data.likes.some(x => x.id === t.id)) : [];
+      likes = [...extra, ...data.likes]; recent = mine ? recent : data.recent;
+      try { localStorage.setItem('likes', JSON.stringify(likes)); localStorage.setItem('recent', JSON.stringify(recent)); } catch {}
+      library();
+      $('sync').textContent = 'Данные сохраняются на сервере';
+      if (extra.length || mine) await send();
+    } else await send();
+  } catch (e) {
+    $('sync').textContent = e === 503 ? 'База данных не подключена' : e === 401 ? 'Ключ не подошёл: добавьте значок заново через бота' : 'Нет связи с сохранением';
+  }
+  pulling = false;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (pushTimer) send(); } else if (!pushTimer) pull();
+});
+window.addEventListener?.('online', pull);
 $('install').onclick = () => {
   if (tg?.initData) {
     if (!syncKey) return $('sync').textContent = 'Сначала подключите базу данных (см. README)';
@@ -643,12 +668,12 @@ function drawWave() {
 }
 const TINTS = ['#cfe9ff', '#d9ccff', '#c8f5dc'];
 function mixCard(own, i) {
-  const card = el('button', 'mix'), img = new Image(), art = el('span', 'mix-art'), stripe = el('canvas');
-  img.src = own[0].art; img.alt = ''; stripe.width = 168; stripe.height = 56;
-  card.style.setProperty('--tint', TINTS[i]);
-  pixelWave(stripe.getContext('2d'), 168, 56, i * 2.1 + 1, .6, 4, TINTS[i]);
-  art.append(img, stripe, el('small', '', 'Микс дня'), el('strong', '', String(i + 1).padStart(2, '0')));
-  card.append(art, el('b', '', own[0].artist), el('span', '', 'и похожее'));
+  const card = el('button', 'mix'), art = el('span', 'mix-art'), pix = el('canvas'), img = new Image();
+  pix.width = pix.height = 96;
+  img.onload = () => { const g = pix.getContext('2d'); g.drawImage(img, 0, 0, 96, 96); };
+  img.src = own[0].art;
+  art.append(pix, el('strong', '', `MIX ${i + 1}`));
+  card.append(art, el('b', '', `Микс дня ${i + 1}`), el('span', '', `${own[0].artist} и похожее`));
   card.onclick = async () => {
     if (card.classList.contains('busy')) return;
     card.classList.add('busy');
@@ -702,8 +727,9 @@ document.addEventListener('touchend', edgeEnd);
 document.addEventListener('touchcancel', edgeEnd);
 
 // ---------- пиксельная волна: квадраты с дизерингом Байера ----------
-const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+var BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 function pixelWave(ctx, w, h, phase, energy, cell, color) {
+  BAYER ||= [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
   ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = color;
   for (let gx = 0; gx * cell < w; gx++) {
@@ -736,7 +762,7 @@ function frame(now) {
   const ctx = glyph.getContext('2d');
   ctx.setTransform(d, 0, 0, d, 0, 0);
   // под музыку — лёгкая пульсация
-  pixelWave(ctx, w, h, phase, energy * (.8 + .2 * Math.sin(now / 180)), 6, '#cfe9ff');
+  pixelEye(ctx, w, h, phase, energy * (.8 + .2 * Math.sin(now / 180)));
 }
 requestAnimationFrame(frame);
 
@@ -764,3 +790,83 @@ $('navPlay').onclick = () => {
   $('full').hidden = false;
 };
 paintNav();
+
+// ---------- аватарки артистов: первый целиком, остальные выглядывают ----------
+const faceCache = new Map();
+function faces(t) {
+  const box = el('span', 'faces');
+  const feat = (t.title || '').match(/(?:feat\.?|ft\.?)\s+([^()\[\]]+)/i)?.[1] || '';
+  const names = [...new Set(`${t.artists || ''},${feat}`.split(/\s*(?:,|&)\s*/).map(n => n.trim()).filter(Boolean))]
+    .filter(n => n.toLowerCase() !== (t.artist || '').toLowerCase()).slice(0, 2);
+  const add = (url, z) => {
+    if (!url) return;
+    const img = new Image(); img.src = url; img.alt = ''; img.loading = 'lazy'; img.style.zIndex = z; box.append(img);
+  };
+  add(t.avatar, 3);
+  if (names.length) {
+    const key = names.join('|');
+    if (!faceCache.has(key)) faceCache.set(key, fetch(`/api/avatars?${names.map(n => 'n=' + encodeURIComponent(n)).join('&')}`).then(r => r.ok ? r.json() : {}).catch(() => ({})));
+    faceCache.get(key).then(found => names.forEach((n, i) => add(found[n], 2 - i)));
+  }
+  return box;
+}
+
+// ---------- длинное название едет, пока палец на треке ----------
+let scrolling = [];
+const stopScroll = () => { scrolling.forEach(a => a.cancel()); scrolling = []; };
+document.addEventListener('touchstart', e => {
+  stopScroll();
+  const host = e.target.closest?.('.track, .card, #mini, #full .row');
+  host?.querySelectorAll('.meta > b, .card > b, #title').forEach(n => {
+    const over = n.scrollWidth - n.clientWidth;
+    if (over < 4 || !n.animate) return;
+    // чем длиннее название, тем быстрее: от 40 до 110 пикселей в секунду
+    const speed = Math.min(110, 40 + over / 4);
+    const move = [{ textIndent: '0px' }, { textIndent: '0px', offset: .1 }, { textIndent: `-${over}px`, offset: .9 }, { textIndent: `-${over}px` }];
+    scrolling.push(n.animate(move, { duration: over / speed * 1250, iterations: Infinity }));
+    n.style.textOverflow = 'clip';
+    scrolling.at(-1).oncancel = () => n.style.textOverflow = '';
+  });
+}, { passive: true });
+document.addEventListener('touchend', () => setTimeout(stopScroll, 2500), { passive: true });
+
+// ---------- свайпы: обложка и мини-плеер листают треки, мини вверх открывает плеер ----------
+function swipes(node, target, up) {
+  let x = 0, y = 0, dx = 0;
+  node.addEventListener('touchstart', e => { x = e.touches[0].clientX; y = e.touches[0].clientY; dx = 0; }, { passive: true });
+  node.addEventListener('touchmove', e => {
+    const mx = e.touches[0].clientX - x;
+    if (x <= 30 || Math.abs(mx) < Math.abs(e.touches[0].clientY - y)) return;
+    e.preventDefault(); dx = mx;
+    target.style.transform = `translateX(${dx}px)`;
+  }, { passive: false });
+  node.addEventListener('touchend', e => {
+    target.style.transform = '';
+    if (Math.abs(dx) > 60 && queue.length) {
+      start(dx < 0 ? nextPos() : pos - 1);
+      target.animate?.([{ transform: `translateX(${dx < 0 ? 100 : -100}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'ease-out' });
+    } else if (up && !dx && y - e.changedTouches[0].clientY > 40) $('full').hidden = false;
+  });
+}
+swipes($('art'), $('art'));
+swipes($('mini'), $('mini'), true);
+
+// ---------- «глаз» волны из точек ----------
+function pixelEye(ctx, w, h, time, energy) {
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#cfe9ff';
+  const step = 6, px = Math.sin(time * .5) * .18;
+  for (let y = step / 2; y < h; y += step) for (let x = step / 2; x < w; x += step) {
+    const u = (x - w / 2) / (h * .95), v = (y - h / 2) / (h * .46);
+    const lid = 1 - Math.abs(u) ** 1.7 - Math.abs(v) + Math.sin(u * 6 + time * 2) * .04;
+    const r = Math.hypot(u - px, v * .48);
+    let level = lid > 0 ? .25 + lid * .5 : Math.max(0, .35 + lid) * .5;
+    if (r < .42) level = r < .13 ? .08 : .65 + Math.sin(r * 30 - time * 4) * (.2 + energy * .35);
+    const size = Math.max(0, Math.min(1, level)) * (step - 1) * (1 + energy * .15);
+    if (size < .8) continue;
+    ctx.globalAlpha = .35 + Math.min(.65, level);
+    ctx.fillRect(x - size / 2, y - size / 2, size, size);
+  }
+  ctx.globalAlpha = 1;
+}
+library();

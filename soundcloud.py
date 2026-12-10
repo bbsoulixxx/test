@@ -37,7 +37,8 @@ def playable(t):
 def card(t):
     user = t.get("user") or {}
     art = t.get("artwork_url") or user.get("avatar_url") or ""
-    return {"id": t["id"], "artist_id": user.get("id"), "title": t.get("title", ""), "artist": user.get("username", ""),
+    return {"id": t["id"], "artist_id": user.get("id"), "title": t.get("title", ""), "artist": user.get("username", ""), "avatar": user.get("avatar_url") or "",
+            "artists": (t.get("publisher_metadata") or {}).get("artist") or "",
             "art": art.replace("-large", "-t500x500"), "duration": t.get("duration", 0) // 1000}
 
 def pic(url):
@@ -143,3 +144,10 @@ async def deezer(http, name):
 
 async def stats(http, name):
     return [x for x in await asyncio.gather(yandex(http, name), deezer(http, name)) if x]
+
+async def avatars(http, names):
+    async def one(name):
+        found = await part(http, "/search/users", q=name, limit=5)
+        u = next((u for u in found if u.get("username", "").casefold() == name.casefold()), None)
+        return name, (u or {}).get("avatar_url") or ""
+    return dict(await asyncio.gather(*map(one, names)))

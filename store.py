@@ -1,5 +1,5 @@
 # Сохранение лайков и истории в Postgres + проверка, что запрос от своего пользователя
-import hashlib, hmac, json, os, time
+import asyncio, hashlib, hmac, json, os, time
 from urllib.parse import parse_qsl
 import asyncpg
 from aiohttp import web
@@ -27,32 +27,40 @@ def user_id(auth):
         pass
     raise web.HTTPUnauthorized()
 
+async def pool(app):
+    if not app["db"] and DB:
+        db = await asyncpg.create_pool(DB, min_size=0, max_size=3, max_inactive_connection_lifetime=30, command_timeout=10)
+        await db.execute("CREATE TABLE IF NOT EXISTS state (uid BIGINT PRIMARY KEY, data TEXT NOT NULL)")
+        app["db"] = db
+
+async def query(app, method, *args):
+    if not DB:
+        raise web.HTTPServiceUnavailable()
+    for attempt in (1, 2, 3):
+        try:
+            await pool(app)
+            return await getattr(app["db"], method)(*args)
+        except Exception as e:  # оборванное соединение: повторяем на новом
+            print("database error:", type(e).__name__, flush=True)
+            if attempt == 3:
+                raise web.HTTPBadGateway()
+            await asyncio.sleep(attempt)
+
 async def connect(app):
     app["db"] = None
-    if DB:
-        try:
-            app["db"] = await asyncpg.create_pool(DB, min_size=0, max_size=3)
-            await app["db"].execute("CREATE TABLE IF NOT EXISTS state (uid BIGINT PRIMARY KEY, data TEXT NOT NULL)")
-        except Exception as e:
-            print("database error:", type(e).__name__)
-            app["db"] = None
     yield
     if app["db"]:
         await app["db"].close()
 
 async def get_state(req):
     uid = user_id(req.headers.get("X-Auth", ""))
-    if not req.app["db"]:
-        raise web.HTTPServiceUnavailable()
-    row = await req.app["db"].fetchval("SELECT data FROM state WHERE uid=$1", uid)
+    row = await query(req.app, "fetchval", "SELECT data FROM state WHERE uid=$1", uid)
     return web.json_response({"data": json.loads(row) if row else None, "key": sign(uid)})
 
 async def put_state(req):
     uid = user_id(req.headers.get("X-Auth", ""))
-    if not req.app["db"]:
-        raise web.HTTPServiceUnavailable()
     body = await req.json()
     data = json.dumps({"likes": list(body["likes"])[:1000], "recent": list(body["recent"])[:20]}, ensure_ascii=False)
-    await req.app["db"].execute(
+    await query(req.app, "execute",
         "INSERT INTO state VALUES ($1,$2) ON CONFLICT (uid) DO UPDATE SET data=$2", uid, data)
     return web.json_response({"ok": True})

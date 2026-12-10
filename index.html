@@ -9,7 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Lirix">
 <link rel="apple-touch-icon" href="icon.png?v=2">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <main>
@@ -52,7 +53,7 @@
   <canvas id="bg" width="64" height="64" aria-hidden="true"></canvas>
   <header><button id="close" class="icon" data-i="down" aria-label="Свернуть"></button><span>Сейчас играет</span><i></i></header>
   <img id="art" alt="">
-  <div class="row"><div class="meta"><b id="title"></b><button id="artist" class="artist"></button></div><button id="like" class="icon" data-i="add" aria-label="В любимые"></button></div>
+  <div class="row"><div class="meta"><b id="title"></b><div class="byline"><span id="faces"></span><button id="artist" class="artist"></button></div></div><button id="like" class="icon" data-i="add" aria-label="В любимые"></button></div>
   <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Перемотка">
   <div class="row time"><span id="cur">0:00</span><span id="dur">0:00</span></div>
   <div class="row controls"><button id="shuffle" class="icon toggle" data-i="shuffle" aria-label="Перемешать"></button><button id="prev" class="icon" data-i="prev" aria-label="Назад"></button><button id="play" class="icon" data-i="play" aria-label="Играть или пауза"></button><button id="next" class="icon" data-i="next" aria-label="Дальше"></button><button id="repeat" class="icon toggle" data-i="repeat" aria-label="Повтор"></button></div>
@@ -69,6 +70,6 @@
   <button data-tab="library"><span class="icon" data-i="library"></span>Медиатека</button>
 </nav>
 <audio id="audio" playsinline></audio>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>
