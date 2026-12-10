@@ -142,6 +142,7 @@ async function closeFull() {
   await wait(200);
   $('full').hidden = true; $('full').classList.remove('out');
 }
+$('close').onclick = closeFull;
 
 // плавная смена экрана: гаснем, меняем содержимое, проявляемся
 async function fade(change) {
@@ -150,7 +151,7 @@ async function fade(change) {
   await wait(180);
   if (id !== view) return;
   change();
-  scrollTo(0, 0);
+  main.scrollTo(0, 0);
   main.classList.remove('out');
 }
 function show() {
@@ -332,7 +333,7 @@ $('artist').onclick = async () => {
 
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
-  view++; main.classList.remove('out'); tab = b.dataset.tab; stack = []; show(); scrollTo(0, 0);
+  view++; main.classList.remove('out'); tab = b.dataset.tab; stack = []; show(); main.scrollTo(0, 0);
 });
 let timer, seq = 0;
 $('q').oninput = () => {
@@ -356,7 +357,7 @@ $('q').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 // GitHub Pages отдаёт только файлы: поиск и музыка там не заработают
 if (location.hostname.endsWith('github.io')) {
   $('q').disabled = true;
-  $('results').textContent = 'Не удалось загрузить данные';
+  $('results').textContent = 'Нет сервера. Откройте плеер по адресу Render (onrender.com), см. README.';
 }
 
 // ---------- тексты песен с lrclib.net ----------
@@ -480,9 +481,11 @@ function backdrop(url) {
 
 // ---------- сохранение на сервере (Render) и значок на экране «Домой» ----------
 const urlKey = new URLSearchParams(location.search).get('key');
-let syncKey = urlKey || load('key')[0] || '', synced = false, pushTimer;
+let account = null;
+try { account = JSON.parse(localStorage.getItem('account')); } catch {}
+let syncKey = account?.key || urlKey || load('key')[0] || '', synced = false, pushTimer;
 if (urlKey) try { localStorage.setItem('key', JSON.stringify([urlKey])); } catch {}
-const auth = () => ({ 'X-Auth': tg?.initData ? `tg:${tg.initData}` : `key:${syncKey}` });
+const auth = () => ({ 'X-Auth': account ? `key:${account.key}` : tg?.initData ? `tg:${tg.initData}` : `key:${syncKey}` });
 
 const dirty = on => { try { on ? localStorage.setItem('dirty', '1') : localStorage.removeItem('dirty'); } catch {} };
 const isDirty = () => { try { return !!localStorage.getItem('dirty'); } catch { return false; } };
@@ -502,8 +505,8 @@ async function send() {
   try {
     const body = JSON.stringify({ likes, recent, follows });
     await request({ method: 'PUT', keepalive: body.length < 60000, headers: { 'Content-Type': 'application/json' }, body });
-    dirty(false); $('sync').textContent = '';
-  } catch { $('sync').textContent = ''; }
+    dirty(false); $('sync').textContent = 'Данные сохраняются на сервере';
+  } catch { $('sync').textContent = 'Не удалось сохранить, повторим позже'; }
 }
 function push() {
   dirty(true);
@@ -512,7 +515,7 @@ function push() {
 }
 let pulling = false;
 async function pull() {
-  if (!tg?.initData && !syncKey) return;
+  if (!tg?.initData && !syncKey) return $('sync').textContent = 'Откройте через бота, чтобы включить сохранение';
   if (pulling) return;
   pulling = true;
   try {
@@ -528,11 +531,11 @@ async function pull() {
       likes = [...extra, ...data.likes]; recent = mine ? recent : data.recent;
       try { localStorage.setItem('likes', JSON.stringify(likes)); localStorage.setItem('recent', JSON.stringify(recent)); } catch {}
       library();
-      $('sync').textContent = '';
+      $('sync').textContent = 'Данные сохраняются на сервере';
       if (extra.length || mine) await send();
     } else await send();
   } catch (e) {
-    $('sync').textContent = '';
+    $('sync').textContent = e === 503 ? 'База данных не подключена' : e === 401 ? 'Ключ не подошёл: добавьте значок заново через бота' : 'Нет связи с сохранением';
   }
   pulling = false;
 }
@@ -540,35 +543,12 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (pushTimer) send(); } else if (!pushTimer) pull();
 });
 window.addEventListener?.('online', pull);
-let installPrompt = null;
-window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); installPrompt = event; });
-const installSheet = $('installSheet');
-let installPlatform = 'ios';
-function showInstall(platform) {
-  installPlatform = platform;
-  const ios = platform === 'ios';
-  $('installContent').innerHTML = ios
-    ? '<div class="install-mark"></div><h2>Добавить на iPhone</h2><p>Откройте меню <b>«Поделиться»</b> в Safari, выберите <b>«На экран „Домой“»</b>, затем нажмите «Добавить».</p>'
-    : '<div class="install-mark android-mark">◆</div><h2>Добавить на Android</h2><p>Установите Lirix на главный экран. Если браузер предлагает установку, подтвердите её.</p>';
-  $('installAction').textContent = ios ? 'Понятно' : (installPrompt ? 'Установить' : 'Как установить');
-  installSheet.hidden = false;
-}
-$('installApple').onclick = () => showInstall('ios');
-$('installAndroid').onclick = () => showInstall('android');
-$('installClose').onclick = () => installSheet.hidden = true;
-$('installAction').onclick = async () => {
-  if (installPlatform === 'android' && installPrompt) {
-    installPrompt.prompt();
-    await installPrompt.userChoice;
-    installPrompt = null;
-    installSheet.hidden = true;
-  } else if (installPlatform === 'android') {
-    $('installContent').innerHTML = '<div class="install-mark android-mark">◆</div><h2>Установка через браузер</h2><p>Откройте меню браузера (⋮) и выберите «Установить приложение» или «Добавить на главный экран».</p>';
-    $('installAction').textContent = 'Готово';
-    installPlatform = 'done';
-  } else installSheet.hidden = true;
+$('install').onclick = () => {
+  if (tg?.initData) {
+    if (!syncKey) return $('sync').textContent = 'Сначала подключите базу данных (см. README)';
+    tg.openLink(`${location.origin}/?key=${syncKey}`);
+  } else $('sync').textContent = 'В Safari: «Поделиться» → «На экран „Домой“»';
 };
-installSheet.addEventListener('click', e => { if (e.target === installSheet) installSheet.hidden = true; });
 pull();
 
 // ---------- смахивание большого плеера вниз ----------
@@ -596,7 +576,7 @@ const release = async () => {
 };
 full.addEventListener('touchend', release);
 full.addEventListener('touchcancel', release);
-
+$('grab').onclick = closeFull;
 
 // ---------- значки, медиатека и кнопки плеера ----------
 const svg = d => wrap('stroke', '0 0 24 24', d);
@@ -633,13 +613,11 @@ $('share').onclick = () => {
   if (tg?.initData) tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(location.origin)}&text=${encodeURIComponent(text)}`);
   else navigator.share?.({ text, url: location.origin }).catch(() => {});
 };
-// Определяем платформу автоматически: выбор устройства вывода браузер не раскрывает.
-const platformLabel = /iPhone|iPad|iPod/i.test(navigator.userAgent)
-  ? 'iPhone'
-  : /Android/i.test(navigator.userAgent)
-    ? 'Android'
-    : 'Устройство';
-document.querySelectorAll('.devname').forEach(n => n.textContent = platformLabel);
+// имя Bluetooth-устройства iPhone веб-приложениям не сообщает: открываем системный выбор
+$('device').onclick = () => {
+  if (audio.webkitShowPlaybackTargetPicker) audio.webkitShowPlaybackTargetPicker();
+  else document.querySelectorAll('.devname').forEach(n => n.textContent = 'Выберите в Пункте управления');
+};
 
 function openAllLiked() {
   const node = el('div'), link = el('button', 'icon back');
@@ -750,7 +728,7 @@ function drawWave() {
     $('mixes').replaceChildren(...top.map((own, i) => mixCard(own, i)));
   }
 }
-const TINTS = ['#cfe9ff', '#d9ccff', '#c8f5dc'];
+const TINTS = ['#cdbcff', '#e8c8f5', '#c8f5dc'];
 function mixCard(own, i) {
   const card = el('button', 'mix'), art = el('span', 'mix-art'), pix = el('canvas'), img = new Image();
   pix.width = pix.height = 96;
@@ -936,7 +914,7 @@ swipes($('mini'), $('mini'), true);
 // ---------- «глаз» волны из точек ----------
 function pixelEye(ctx, w, h, time, energy) {
   ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = '#cfe9ff';
+  ctx.fillStyle = '#cdbcff';
   const step = 6, px = Math.sin(time * .5) * .18;
   for (let y = step / 2; y < h; y += step) for (let x = step / 2; x < w; x += step) {
     const u = (x - w / 2) / (h * .95), v = (y - h / 2) / (h * .46);
@@ -997,28 +975,7 @@ function followButton(a) {
 }
 function popularHead(artist) {
   const row = el('div', 'row'), all = el('button', 'tool', 'Показать все');
-  all.onclick = () => subPage(node => {
-    const list = el('div'), end = el('p', 'empty'), tracks = [];
-    let next = '', busy = false;
-    node.append(el('h1', '', artist.name), list, end);
-    const more = async () => {
-      if (busy) return;
-      busy = true; end.textContent = 'Подгружаем…';
-      try {
-        const r = await fetch(`/api/tracks/${artist.id}?offset=${encodeURIComponent(next)}`);
-        if (!r.ok) throw r.status;
-        const data = await r.json(), from = tracks.length;
-        tracks.push(...data.tracks); next = data.next;
-        list.append(...data.tracks.map((t, i) => item(t, 'track', () => { queue = [...tracks]; start(from + i); })));
-        end.textContent = ''; 
-        busy = false;
-        if (!next) watch.disconnect(); else { watch.unobserve(end); watch.observe(end); }
-      } catch { end.textContent = 'Нажмите, чтобы повторить'; busy = false; }
-    };
-    const watch = new IntersectionObserver(x => x[0].isIntersecting && more(), { rootMargin: '600px' });
-    end.onclick = more;
-    watch.observe(end);
-  });
+  all.onclick = () => openTracks(artist);
   row.append(el('h2', '', 'Популярные треки'), all);
   return row;
 }
@@ -1039,16 +996,82 @@ function swapArt(t) {
 
 // ---------- полный экран и запрет масштабирования ----------
 if (tg?.initData && ['ios', 'android'].includes(tg.platform) && tg.isVersionAtLeast?.('8.0')) {
-  tg.requestFullscreen?.();
+  tg.requestFullscreen();
 }
-// Полноэкранный режим там, где браузер/установленное PWA это разрешает.
-const enterFullscreen = () => {
-  if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-    document.documentElement.requestFullscreen().catch(() => {});
-  }
-};
-document.addEventListener('pointerdown', enterFullscreen, { once: true, passive: true });
-window.addEventListener('appinstalled', () => { installPrompt = null; installSheet.hidden = true; });
 // iPhone игнорирует user-scalable=no, поэтому гасим щипок вручную
 ['gesturestart', 'gesturechange'].forEach(name => document.addEventListener(name, e => e.preventDefault(), { passive: false }));
 document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+
+// ---------- страница «Треки» артиста ----------
+const isFeat = t => /(feat\.?|ft\.)\s|\sft\s/i.test(t.title) || /,|&/.test(t.artists || '');
+function openTracks(artist) {
+  subPage(async node => {
+    const tracks = [], seen = new Set(), count = el('span', 'sub', 'Загружаем…');
+    let next = '';
+    do {
+      const r = await fetch(`/api/tracks/${artist.id}?offset=${encodeURIComponent(next)}`);
+      if (!r.ok) throw r.status;
+      const data = await r.json();
+      tracks.push(...data.tracks); next = data.next;
+      count.textContent = `Загружено треков: ${tracks.length}`;
+      if (!node.children.length) return; // страницу уже закрыли
+    } while (next && !seen.has(next) && seen.add(next));
+
+    const FILTERS = [['Все', () => true], ['Сольные', t => !isFeat(t)], ['Фиты', isFeat]];
+    const SORTS = [['Популярные', (a, b) => b.plays - a.plays], ['Новые', () => 0], ['По названию', (a, b) => a.title.localeCompare(b.title, 'ru')]];
+    let f = 0, s = 0, shown = [], drawn = 0;
+    const header = el('div', 'tracks-head'), who = el('div', 'who'), face = new Image(), chips = el('div', 'tabs');
+    const filter = el('button'), sort = el('button'), list = el('div'), end = el('div', 'end');
+    header.style.setProperty('--art', `url("${artist.art}")`);
+    face.src = artist.art; face.alt = '';
+    count.textContent = `• Треков: ${tracks.length}`;
+    who.append(face, el('b', '', artist.name), count);
+    chips.append(filter, sort);
+    header.append(el('h1', '', 'Треки'), who, chips);
+    const more = () => {
+      list.append(...shown.slice(drawn, drawn + 40).map((t, i) => trackRow(t, shown, drawn + i)));
+      drawn += 40;
+    };
+    const redraw = () => {
+      filter.textContent = `⚙︎ ${FILTERS[f][0]}`; sort.textContent = `≡ ${SORTS[s][0]}`;
+      shown = tracks.filter(FILTERS[f][1]).sort(SORTS[s][1]); drawn = 0;
+      list.replaceChildren(); more();
+      if (!shown.length) list.append(el('p', 'empty', 'Таких треков нет'));
+    };
+    filter.onclick = () => { f = (f + 1) % FILTERS.length; redraw(); };
+    sort.onclick = () => { s = (s + 1) % SORTS.length; redraw(); };
+    redraw();
+    node.append(header, list, end);
+    new IntersectionObserver(x => x[0].isIntersecting && drawn < shown.length && more(), { rootMargin: '600px' }).observe(end);
+  });
+}
+function trackRow(t, list, i) {
+  const row = el('div', 'trow'), dots = el('button', 'more', '•••');
+  dots.setAttribute('aria-label', 'Действия с треком');
+  dots.onclick = () => trackMenu(t);
+  row.append(item(t, 'track', () => { queue = [...list]; start(i); }), dots);
+  return row;
+}
+function trackMenu(t) {
+  const wrap = el('div', 'menu'), card = el('div', 'card-sheet');
+  const close = () => wrap.remove();
+  const option = (label, act) => { const b = el('button', 'option', label); b.onclick = () => { close(); act(); }; return b; };
+  const has = likes.some(x => x.id === t.id);
+  card.append(el('b', '', t.title),
+    option(has ? 'Убрать из любимых' : 'Добавить в любимые', () => {
+      likes = has ? likes.filter(x => x.id !== t.id) : [t, ...likes];
+      save('likes', likes); library(); if (queue[pos]) paintLike();
+    }),
+    option('Играть следующим', () => {
+      if (!queue.length) { queue = [t]; return start(0); }
+      queue.splice(pos + 1, 0, t); drawQueue();
+    }),
+    option('Поделиться', () => {
+      const text = `${t.artist} — ${t.title}`;
+      if (tg?.initData) tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(location.origin)}&text=${encodeURIComponent(text)}`);
+      else navigator.share?.({ text, url: location.origin }).catch(() => {});
+    }));
+  wrap.onclick = e => { if (e.target === wrap) close(); };
+  wrap.append(card);
+  document.body.append(wrap);
+}

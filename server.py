@@ -1,5 +1,5 @@
 # Веб-сервер мини-приложения и Telegram-бот в одном процессе
-import asyncio, os
+import asyncio, os, re
 from pathlib import Path
 import aiohttp
 from aiohttp import web
@@ -38,6 +38,16 @@ async def api_genius(req):
 async def api_tracks(req):
     offset = req.query.get("offset", "")[:80]
     return web.json_response(await sc.all_tracks(req.app["http"], int(req.match_info["id"]), offset))
+
+async def manifest(req):
+    key = req.query.get("key", "")
+    if not re.fullmatch(r"-?\d{1,20}\.[0-9a-f]{32}", key):
+        key = ""
+    return web.json_response({
+        "name": "Lirix", "short_name": "Lirix", "start_url": f"/?key={key}" if key else "/",
+        "display": "standalone", "background_color": "#000000", "theme_color": "#000000",
+        "icons": [{"src": f"/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png"} for n in (192, 512)],
+    }, content_type="application/manifest+json")
 
 def api(loader):
     async def handler(req):
@@ -96,7 +106,12 @@ async def errors(req, handler):
 
 app = web.Application(middlewares=[errors], client_max_size=1024 ** 2)
 app.cleanup_ctx.append(store.connect)
-app.add_routes([web.get("/api/state", store.get_state), web.put("/api/state", store.put_state),
+app.add_routes([web.get("/manifest.json", manifest), web.get("/install.js", page("install.js")),
+                web.get("/sw.js", page("sw.js")), web.get("/icon-192.png", page("icon-192.png")),
+                web.get("/icon-512.png", page("icon-512.png")),
+                web.post("/api/auth/{action:register|login}", store.account),
+                web.get("/auth.js", page("auth.js")),
+                web.get("/api/state", store.get_state), web.put("/api/state", store.put_state),
                 web.get("/icon.png", page("icon.png"))])
 app.on_response_prepare.append(no_cache)
 app.cleanup_ctx.append(lifespan)

@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon.png?v=2">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 <main>
@@ -37,17 +37,14 @@
     <div class="tabs" id="chips"><button data-f="playlist">Плейлисты</button><button data-f="artist">Исполнители</button></div>
     <div class="row"><button id="sort" class="tool">⇅ <span>Недавние</span></button><button id="gridBtn" class="icon" data-i="grid" aria-label="Сетка или список"></button></div>
     <div id="lib"></div>
-    <div class="install-shortcuts" aria-label="Добавить Lirix на главный экран">
-      <button id="installApple" class="install-icon" aria-label="Установить на iPhone"><span class="platform-apple" aria-hidden="true">●</span></button>
-      <button id="installAndroid" class="install-icon" aria-label="Установить на Android"><span class="platform-android" aria-hidden="true">◆</span></button>
-    </div><p id="sync" class="empty"></p>
+    <button id="install" class="pill">Добавить на экран «Домой»</button><p id="sync" class="empty"></p>
   </section>
   <section id="detail" hidden></section>
 </main>
 
 <div id="mini" hidden>
   <img id="miniArt" alt="">
-  <div class="meta"><b><span id="miniTitle"></span> • <span id="miniArtist"></span></b><small class="devname">Устройство</small></div>
+  <div class="meta"><b><span id="miniTitle"></span> • <span id="miniArtist"></span></b><small class="devname">Выбрать устройство</small></div>
   <button id="miniLike" class="icon" data-i="add" aria-label="В любимые"></button>
   <button id="miniPlay" class="icon" data-i="play" aria-label="Играть или пауза"></button>
   <i class="bar"></i>
@@ -55,18 +52,18 @@
 
 <div id="full" hidden>
   <canvas id="bg" width="64" height="64" aria-hidden="true"></canvas>
-  <header><i></i><span>Сейчас играет</span><i></i></header>
+  <header><button id="close" class="icon" data-i="down" aria-label="Свернуть"></button><span>Сейчас играет</span><i></i></header>
   <img id="art" alt="">
   <div class="row"><div class="meta"><b id="title"></b><div class="byline"><span id="faces"></span><button id="artist" class="artist"></button></div></div><button id="like" class="icon" data-i="add" aria-label="В любимые"></button></div>
   <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Перемотка">
   <div class="row time"><span id="cur">0:00</span><span id="dur">0:00</span></div>
   <div class="row controls"><button id="shuffle" class="icon toggle" data-i="shuffle" aria-label="Перемешать"></button><button id="prev" class="icon" data-i="prev" aria-label="Назад"></button><button id="play" class="icon" data-i="play" aria-label="Играть или пауза"></button><button id="next" class="icon" data-i="next" aria-label="Дальше"></button><button id="repeat" class="icon toggle" data-i="repeat" aria-label="Повтор"></button></div>
-  <div class="row extra"><div class="tool device-info"><span class="icon" data-i="phones"></span><span class="devname">Устройство</span></div><i></i><button id="share" class="icon" data-i="share" aria-label="Поделиться"></button><button id="toQueue" class="icon" data-i="queue" aria-label="Очередь"></button></div>
+  <div class="row extra"><button id="device" class="tool"><span class="icon" data-i="phones"></span><span class="devname">Выбрать устройство</span></button><i></i><button id="share" class="icon" data-i="share" aria-label="Поделиться"></button><button id="toQueue" class="icon" data-i="queue" aria-label="Очередь"></button></div>
   <div id="lyricsCard" class="panel" hidden><h2>Текст</h2><div id="lyrics"></div></div>
   <h2 id="queueHead">Очередь</h2><div id="queue"></div>
+  <button id="grab" class="grab" aria-label="Свернуть: нажмите или смахните вниз"><i></i></button>
 </div>
 
-<div id="installSheet" class="install-overlay" hidden><div class="install-card"><button id="installClose" class="install-close" aria-label="Закрыть">×</button><div id="installContent"></div><button id="installAction" class="pill install-action">Добавить на экран</button></div></div>
 <div id="sheet" hidden><div class="card-sheet"><h2>Настроить волну</h2><p class="empty">Стиль</p><div id="chipsStyle" class="tabs"></div><p class="empty">Что играть</p><div id="waveModes" class="tabs"><button data-m="fav">Любимое</button><button data-m="mix" class="on">Микс</button><button data-m="new">Незнакомое</button></div><button id="sheetDone" class="pill">Готово</button></div></div>
 <nav>
   <button data-tab="home" class="on"><span class="icon" data-i="home"></span>Главная</button>
@@ -75,6 +72,8 @@
   <button data-tab="library"><span class="icon" data-i="library"></span>Медиатека</button>
 </nav>
 <audio id="audio" playsinline></audio>
-<script src="app.js?v=21"></script>
+<script src="app.js?v=25"></script>
+<script src="auth.js?v=25"></script>
+<script src="install.js?v=25"></script>
 </body>
 </html>
