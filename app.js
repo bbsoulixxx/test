@@ -23,7 +23,7 @@ const icon = (el, name) => el.innerHTML = ICON[name];
 document.querySelectorAll('[data-i]').forEach(el => icon(el, el.dataset.i));
 const audio = $('audio');
 const load = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch { return []; } };
-const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} if (k === 'likes' || k === 'recent') push(); };
 let likes = load('likes'), recent = load('recent'), queue = [], pos = 0;
 const time = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -250,15 +250,15 @@ async function open(kind, id) {
     node.replaceChildren(link, el('p', 'empty', 'Загружаем…'));
     try {
       const r = await fetch(`/api/${kind}/${id}`);
-      if (!r.ok) throw 0;
+      if (!r.ok) throw r.status;
       const data = await r.json(), list = el('div');
       render(list, data.tracks, 'Здесь нет доступных треков');
       node.replaceChildren(link, ...(kind === 'artist' ? artistPage(data, list) : [head(data, kind), el('h2', '', 'Треки'), list]));
       node.refresh = () => [...node.children].forEach(c => c.refresh?.());
       node.classList.remove('rise'); void node.offsetWidth; node.classList.add('rise');
-    } catch {
+    } catch (e) {
       const retry = el('button', 'pill', 'Повторить'); retry.onclick = load;
-      node.replaceChildren(link, el('p', 'empty', 'Не удалось загрузить страницу'), retry);
+      node.replaceChildren(link, el('p', 'empty', `Не удалось загрузить страницу (${typeof e === 'number' ? 'код ' + e : 'нет связи или ошибка приложения'})`), retry);
     }
   };
   load();
@@ -431,3 +431,76 @@ function backdrop(url) {
   };
   img.src = url;
 }
+
+// ---------- сохранение на сервере (Render) и значок на экране «Домой» ----------
+const urlKey = new URLSearchParams(location.search).get('key');
+let syncKey = urlKey || load('key')[0] || '', synced = false, pushTimer;
+if (urlKey) try { localStorage.setItem('key', JSON.stringify([urlKey])); } catch {}
+const auth = () => ({ 'X-Auth': tg?.initData ? `tg:${tg.initData}` : `key:${syncKey}` });
+
+function push() {
+  if (!synced) return; // пока не скачали, не затираем то, что на сервере
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => {
+    pushTimer = 0;
+    fetch('/api/state', { method: 'PUT', keepalive: true, headers: { ...auth(), 'Content-Type': 'application/json' }, body: JSON.stringify({ likes, recent }) })
+      .then(r => { if (!r.ok) throw r.status; }).catch(() => $('sync').textContent = 'Не удалось сохранить на сервере');
+  }, 600);
+}
+async function pull() {
+  if (!tg?.initData && !syncKey) return $('sync').textContent = 'Откройте через бота, чтобы включить сохранение';
+  try {
+    const r = await fetch('/api/state', { headers: auth() });
+    if (!r.ok) throw r.status;
+    const { data, key } = await r.json();
+    const first = !synced && !load('synced')[0];
+    syncKey = key; synced = true;
+    if (data) {
+      // при самом первом входе не теряем лайки, поставленные на этом устройстве
+      const extra = first ? likes.filter(t => !data.likes.some(x => x.id === t.id)) : [];
+      likes = [...data.likes, ...extra]; recent = data.recent;
+      try { localStorage.setItem('likes', JSON.stringify(likes)); localStorage.setItem('recent', JSON.stringify(recent)); } catch {}
+      library();
+      if (extra.length) push();
+    } else push();
+    try { localStorage.setItem('synced', '[1]'); } catch {}
+    $('sync').textContent = 'Данные сохраняются на сервере';
+  } catch (e) {
+    $('sync').textContent = e === 503 ? 'База данных не подключена: сохраняется только на устройстве' : 'Нет связи с сохранением';
+  }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !pushTimer) pull(); });
+$('install').onclick = () => {
+  if (tg?.initData) {
+    if (!syncKey) return $('sync').textContent = 'Сначала подключите базу данных (см. README)';
+    tg.openLink(`${location.origin}/?key=${syncKey}`);
+  } else $('sync').textContent = 'В Safari: «Поделиться» → «На экран „Домой“»';
+};
+pull();
+
+// ---------- смахивание большого плеера вниз ----------
+const full = $('full');
+let startX, startY, dragY = 0, canDrag = false;
+const place = y => { full.style.top = y ? `${y}px` : ''; full.style.bottom = y ? `${-y}px` : ''; };
+full.addEventListener('touchstart', e => {
+  const on = s => e.target.closest(s);
+  startX = e.touches[0].clientX; startY = e.touches[0].clientY; dragY = 0;
+  canDrag = !!on('.grab') || (full.scrollTop <= 0 && !on('#seek') && !(on('#lyrics') && $('lyrics').scrollTop > 0));
+  full.style.transition = 'none';
+}, { passive: true });
+full.addEventListener('touchmove', e => {
+  if (!canDrag) return;
+  const x = e.touches[0].clientX - startX, y = e.touches[0].clientY - startY;
+  if (!dragY && (y < 8 || Math.abs(x) > y)) return;
+  e.preventDefault();
+  dragY = Math.max(1, y);
+  place(dragY);
+}, { passive: false });
+const release = async () => {
+  full.style.transition = '';
+  if (dragY > 110) { await closeFull(); }
+  place(0); dragY = 0; canDrag = false;
+};
+full.addEventListener('touchend', release);
+full.addEventListener('touchcancel', release);
+$('grab').onclick = closeFull;

@@ -4,8 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Lirix</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Lirix">
+<link rel="apple-touch-icon" href="icon.png">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <main>
@@ -21,6 +25,7 @@
   </section>
   <section id="library" hidden>
     <h1>Медиатека</h1>
+    <button id="install" class="pill">Добавить на экран «Домой»</button><p id="sync" class="empty"></p>
     <h2>Любимые треки</h2><div id="likes"></div>
   </section>
   <section id="detail" hidden></section>
@@ -43,6 +48,7 @@
   <div class="controls"><button id="prev" class="icon" data-i="prev" aria-label="Назад"></button><button id="play" class="icon" data-i="play" aria-label="Играть или пауза"></button><button id="next" class="icon" data-i="next" aria-label="Дальше"></button></div>
   <h2>Текст</h2><div id="lyrics"></div>
   <h2>Очередь</h2><div id="queue"></div>
+  <button id="grab" class="grab" aria-label="Свернуть: нажмите или смахните вниз"><i></i></button>
 </div>
 
 <nav>
@@ -51,6 +57,6 @@
   <button data-tab="library"><span class="icon" data-i="library"></span>Медиатека</button>
 </nav>
 <audio id="audio" playsinline></audio>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

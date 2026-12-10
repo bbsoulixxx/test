@@ -4,6 +4,7 @@ from pathlib import Path
 import aiohttp
 from aiohttp import web
 import soundcloud as sc
+import store
 
 TOKEN = os.environ["BOT_TOKEN"]
 APP_URL = os.environ.get("APP_URL") or os.environ["RENDER_EXTERNAL_URL"]
@@ -70,7 +71,20 @@ async def lifespan(app):
 async def no_cache(_, response):
     response.headers["Cache-Control"] = "no-cache"
 
-app = web.Application()
+@web.middleware
+async def errors(req, handler):
+    try:
+        return await handler(req)
+    except web.HTTPException:
+        raise
+    except Exception as e:  # причина видна в Render → Logs
+        print("error:", req.path, type(e).__name__, getattr(e, "status", ""), flush=True)
+        return web.json_response({"error": type(e).__name__}, status=502)
+
+app = web.Application(middlewares=[errors], client_max_size=1024 ** 2)
+app.cleanup_ctx.append(store.connect)
+app.add_routes([web.get("/api/state", store.get_state), web.put("/api/state", store.put_state),
+                web.get("/icon.png", page("icon.png"))])
 app.on_response_prepare.append(no_cache)
 app.cleanup_ctx.append(lifespan)
 app.add_routes([web.get("/", page("index.html")), web.get("/style.css", page("style.css")),
