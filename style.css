@@ -172,3 +172,34 @@ h1,h2,.wave h1{font-stretch:125%;letter-spacing:-.01em}.wave h1 span:last-child,
 .card-sheet{width:100%;padding:4px 20px calc(24px + var(--safe));border-radius:28px 28px 0 0;background:linear-gradient(160deg,#17242e,#0a0a0a 60%);border-top:1px solid var(--line);transition:transform .3s var(--ease)}#sheet.out .card-sheet{transform:translateY(40px)}
 .card-sheet .tabs{flex-wrap:wrap;margin:0}.card-sheet .tabs .on{background:#cfe9ff;color:#0c1a24}.card-sheet .pill{width:100%;margin-top:22px;padding:14px;background:#cfe9ff;color:#0c1a24}
 .follow{display:block;margin:12px auto 0;padding:9px 20px;border-radius:99px;border:1px solid rgba(255,255,255,.4);font-weight:600}
+/* плавное проявление всего, что появляется или перестраивается: списки, сетка, фильтры, вкладки */
+.track,.card,.mix,.line,.plain,.empty,.panel,.head,.liked,.stat,.verified,.follow,.faces img,#mini,#lib>*,nav .icon svg,.icon>svg{animation:fadein .35s ease both}
+/* плавная смена состояния кнопок и плашек */
+button{transition:background-color .25s,color .25s,border-color .25s,opacity .25s,transform .15s}
+.line{transition:color .3s}.artist{transition:color .2s}
+
+/* ---------- страницы артиста, альбома, радио ---------- */
+.back{position:sticky;top:calc(8px + var(--tg-content-safe-area-inset-top,0px));z-index:3;display:grid;margin-bottom:-44px;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--line)}
+.ph{position:relative;isolation:isolate}.ph h1{font-size:clamp(28px,9vw,52px);line-height:1.05;margin:0;overflow-wrap:anywhere}.sub{margin:8px 0;color:var(--muted);font-size:13px}
+.artist-head{margin:-20px -16px 0}.artist-head>*{margin-left:16px;margin-right:16px}
+.artist-head .hero-img{display:block;width:100%;margin:0;height:clamp(280px,100vw,460px);max-height:62vh;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}
+.over{position:relative;margin-top:-90px}.over .verified{justify-content:flex-start;margin-top:8px}
+.album-head{padding-top:8px}.album-head::before,.plain-head::before{content:"";position:absolute;z-index:-1;inset:-20px -16px 30%;background:var(--art) center/cover;filter:blur(50px) brightness(.5)}
+.album-head .hero-img{display:block;width:min(62vw,300px);aspect-ratio:1;margin:0 auto 20px;border-radius:6px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.plain-head{padding-top:60px}.owner{display:block;padding:4px 0}
+.actions{display:flex;align-items:center;gap:10px;min-height:64px}.actions i{flex:1}.actions .follow{margin:0}
+.thumb{width:34px;height:44px;border-radius:7px;border:2px solid rgba(255,255,255,.7)}
+.bigplay{flex:none;width:60px;height:60px;color:#fff}.bigplay svg{width:60px;height:60px}.bigplay:disabled{opacity:.4}
+.numbered{counter-reset:n}.numbered .track::before{counter-increment:n;content:counter(n);width:18px;text-align:center;color:var(--muted)}
+.add-row{display:flex;align-items:center;gap:12px;width:100%;padding:8px}.add-row i{display:grid;place-items:center;width:48px;height:48px;background:var(--raised);font:300 30px system-ui;border-radius:8px}
+.radio-hero{display:flex;justify-content:center;align-items:center;gap:8px;margin:0 -16px 16px;padding-top:52px;overflow:hidden}
+.radio-hero img{flex:none;width:min(36vw,190px);aspect-ratio:1;border-radius:50%}.radio-hero img:nth-child(2){width:min(56vw,270px)}
+/* ---------- любые экраны ---------- */
+main{max-width:680px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+nav{padding-left:max(8px,calc(50% - 340px));padding-right:max(8px,calc(50% - 340px))}
+#mini{max-width:656px;margin:0 auto}
+#full{padding-left:max(24px,calc(50% - 260px));padding-right:max(24px,calc(50% - 260px))}
+#art{width:min(100%,46vh,440px)}
+@media (max-width:360px){h1{font-size:24px}.card,.card .cover,.card .cover img,.card>img{width:118px}.card .cover img{height:118px}#full{padding-left:16px;padding-right:16px}#play,#full #play svg{width:76px!important;height:76px!important}#full #prev svg,#full #next svg{width:34px!important;height:34px!important}}
+@media (max-height:700px){#art{width:min(100%,38vh);margin:8px auto 14px}.wave{padding-top:18px}#glyph{height:100px}.wave h1{font-size:34px}}
+@media (min-width:700px){.grid{grid-template-columns:repeat(5,1fr)}}

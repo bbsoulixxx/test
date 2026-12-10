@@ -39,7 +39,7 @@ def card(t):
     user = t.get("user") or {}
     art = t.get("artwork_url") or user.get("avatar_url") or ""
     return {"id": t["id"], "artist_id": user.get("id"), "title": t.get("title", ""), "artist": user.get("username", ""), "avatar": user.get("avatar_url") or "",
-            "genre": t.get("genre") or "",
+            "genre": t.get("genre") or "", "plays": t.get("playback_count") or 0,
             "artists": (t.get("publisher_metadata") or {}).get("artist") or "",
             "art": art.replace("-large", "-t500x500"), "duration": t.get("duration", 0) // 1000}
 
@@ -59,7 +59,7 @@ def collection(p):
             "type": "ep" if p.get("set_type") == "ep" else
                     "single" if p.get("set_type") == "single" or p.get("track_count") == 1 else "album",
             "year": (p.get("release_date") or p.get("created_at") or "")[:4], "likes": p.get("likes_count") or 0,
-            "artist": (p.get("user") or {}).get("username", ""), "artist_id": (p.get("user") or {}).get("id")}
+            "artist": (p.get("user") or {}).get("username", ""), "duration": 0, "artist_id": (p.get("user") or {}).get("id")}
 
 async def part(http, path, **params):
     # один неудачный раздел не должен ронять всю страницу

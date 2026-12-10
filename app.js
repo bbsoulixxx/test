@@ -45,7 +45,7 @@ const time = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2
 function item(t, kind, onTap) {
   const b = document.createElement('button'), img = new Image(), m = document.createElement('div');
   const title = document.createElement('b'), artist = document.createElement('span');
-  b.className = kind; img.src = t.art; img.alt = ''; img.loading = 'lazy';
+  b.className = kind; img.src = t.art; img.alt = '';
   title.textContent = t.title; artist.textContent = t.artist;
   const faceRow = kind.startsWith('track') ? faces(t) : null;
   if (faceRow) artist.prepend(faceRow);
@@ -56,6 +56,9 @@ function item(t, kind, onTap) {
   return b;
 }
 function render(box, tracks, empty, kind = 'track') {
+  const sig = kind + tracks.map(t => t.id).join();
+  if (box.dataset.sig === sig && box.children.length) return;
+  box.dataset.sig = sig;
   box.replaceChildren(...tracks.map((t, i) => item(t, kind, () => { queue = [...tracks]; start(i); })));
   if (!tracks.length) {
     const p = document.createElement('p'); p.className = 'empty'; p.textContent = empty; box.append(p);
@@ -81,17 +84,15 @@ function start(i) {
   $('title').textContent = $('miniTitle').textContent = t.title;
   $('artist').classList.remove('tapped');
   $('artist').textContent = $('miniArtist').textContent = t.artist;
-  $('art').src = $('miniArt').src = t.art;
+  $('miniArt').src = t.art;
   $('faces').replaceChildren(faces(t));
-  ['title', 'artist', 'faces', 'miniTitle', 'miniArtist', 'miniArt'].forEach(id => $(id).animate?.([{ opacity: 0 }, { opacity: 1 }], 450));
-  $('art').style.opacity = 0;
-  $('art').onload = $('art').onerror = () => { $('art').style.opacity = 1; };
+  ['title', 'artist', 'faces', 'miniTitle', 'miniArtist'].forEach(id => $(id).animate?.([{ opacity: 0 }, { opacity: 1 }], 450));
+  swapArt(t);
   paintLike();
   $('seek').value = 0; $('seek').style.setProperty('--p', '0%'); $('cur').textContent = '0:00'; $('dur').textContent = time(t.duration);
   $('mini').hidden = false;
   recent = [t, ...recent.filter(x => x.id !== t.id)].slice(0, 20);
-  save('recent', recent); library(); drawQueue(); lyrics(t); backdrop(t.art);
-  $('ambient').style.setProperty('--art', `url("${t.art}")`); $('ambient').classList.add('cover-on');
+  save('recent', recent); library(); drawQueue(); lyrics(t); 
   $('mini').style.setProperty('--art', `url("${t.art}")`); $('mini').style.setProperty('--p', '0%');
   $('full').style.setProperty('--art', `url("${t.art}")`);
   if ('mediaSession' in navigator) {
@@ -235,33 +236,62 @@ function artistPage(data, list) {
     .then(all => extra.append(...all.map(s => stat(s.service, s.count, s.label)))).catch(() => {});
   const top = el('div');
   render(top, data.tracks.slice(0, 10), 'Здесь нет доступных треков');
+  top.className = 'numbered';
+  top.querySelectorAll?.('.track .meta > span').forEach((n, i) => n.textContent = (data.tracks[i].plays || 0).toLocaleString('ru'));
   return [head(data, 'artist'), extra, likedBlock(data), popularHead(data), top,
     ...releases(data.albums), ...shelf('Плейлисты', data.playlists, 'playlist')];
 }
+const minutes = list => { const m = Math.round(list.reduce((s, t) => s + (t.duration || 0), 0) / 60); return m >= 60 ? `${Math.floor(m / 60)} ч. ${m % 60} мин.` : `${m} мин.`; };
+function actions(tracks, ...extra) {
+  const row = el('div', 'actions'), mix = el('button', 'icon toggle' + (shuffle ? ' on' : '')), play = el('button', 'bigplay');
+  if (tracks[0]) { const thumb = new Image(); thumb.className = 'thumb'; thumb.src = tracks[0].art; thumb.alt = ''; row.append(thumb); }
+  icon(mix, 'shuffle'); mix.setAttribute('aria-label', 'Перемешать');
+  mix.onclick = () => { $('shuffle').onclick(); mix.classList.toggle('on', shuffle); };
+  icon(play, 'play'); play.setAttribute('aria-label', 'Слушать'); play.disabled = !tracks.length;
+  play.onclick = () => { queue = [...tracks]; start(shuffle ? Math.floor(Math.random() * tracks.length) : 0); };
+  row.append(...extra, el('i'), mix, play);
+  return row;
+}
+// шапка страницы: артист — фото во всю ширину, альбом — обложка по центру, plain — только заголовок
 function head(data, kind) {
-  const box = el('div', 'head' + (kind === 'artist' ? ' round' : ''));
-  const img = new Image(), play = el('button', 'pill', 'Слушать');
-  img.src = data.art; img.alt = '';
+  const box = el('div', 'ph ' + (data.plain ? 'plain-head' : kind === 'artist' ? 'artist-head' : 'album-head'));
   box.style.setProperty('--art', `url("${data.art}")`);
-  box.append(img);
-  if (data.verified) {
-    const badge = el('div', 'verified');
-    badge.innerHTML = VERIFIED;
-    badge.style.color = SERVICES.soundcloud[1];
-    badge.append(el('span', '', 'Подтверждено SoundCloud'));
-    box.append(badge);
+  if (!data.plain) { const img = new Image(); img.src = data.art; img.alt = ''; img.className = 'hero-img'; box.append(img); }
+  const title = el('h1', '', data.name || data.title);
+  if (kind === 'artist') {
+    const over = el('div', 'over');
+    over.append(title);
+    if (data.verified) {
+      const badge = el('div', 'verified'); badge.innerHTML = VERIFIED; badge.style.color = SERVICES.soundcloud[1];
+      badge.append(el('span', '', 'Подтверждено SoundCloud')); over.append(badge);
+    }
+    const radio = el('button', 'follow', 'Радио'); radio.onclick = () => openRadio(data);
+    box.append(over, el('p', 'sub', `Подписчиков: ${compact(data.followers)}`), actions(data.tracks, followButton(data), radio));
+  } else {
+    box.append(title);
+    if (data.artist) {
+      const owner = el('button', 'owner'); owner.append(el('span', 'artist', data.artist));
+      owner.onclick = () => openArtist(owner.firstChild, data.artist_id);
+      box.append(owner);
+    }
+    const info = data.plain ? `Треков: ${data.tracks.length}` : [data.album ? 'Альбом' : 'Плейлист', data.year, minutes(data.tracks)].filter(Boolean).join(' • ');
+    box.append(el('p', 'sub', info), actions(data.tracks));
   }
-  box.append(el('h1', '', data.name || data.title));
-  if (kind !== 'artist') {
-    const owner = el('button', 'artist', data.artist);
-    owner.onclick = () => openArtist(owner, data.artist_id);
-    box.append(el('p', 'sub', data.album ? 'Альбом' : 'Плейлист'), owner);
-  }
-  play.disabled = !data.tracks.length;
-  play.onclick = () => { queue = [...data.tracks]; start(0); };
-  box.append(play);
-  if (kind === 'artist') box.append(followButton(data));
   return box;
+}
+function openRadio(artist) {
+  subPage(async node => {
+    const tracks = unique([...artist.tracks.slice(0, 3), ...shuffled(await related(artist.tracks.slice(0, 3)))]);
+    const others = [...new Map(tracks.filter(t => t.artist_id !== artist.id && t.avatar).map(t => [t.artist_id, t])).values()];
+    const hero = el('div', 'radio-hero');
+    [others[0]?.avatar, artist.art, others[1]?.avatar].forEach(url => {
+      if (!url) return;
+      const img = new Image(); img.src = url.replace('-large', '-t500x500'); img.alt = ''; hero.append(img);
+    });
+    const list = el('div'); render(list, tracks, 'Радио пока не собралось');
+    const names = others.slice(0, 3).map(t => t.artist).join(', ');
+    node.append(hero, el('h1', '', `${artist.name}: радио`), el('p', 'sub', `${names}${names ? ' и другие' : ''} · ${minutes(tracks)}`), actions(tracks), list);
+  });
 }
 async function open(kind, id) {
   const node = el('div'), page = { node };
@@ -275,7 +305,6 @@ async function open(kind, id) {
       render(list, data.tracks, 'Здесь нет доступных треков');
       node.replaceChildren(link, ...(kind === 'artist' ? artistPage(data, list) : [head(data, kind), el('h2', '', 'Треки'), list]));
       node.refresh = () => [...node.children].forEach(c => c.refresh?.());
-      node.classList.remove('rise'); void node.offsetWidth; node.classList.add('rise');
     } catch (e) {
       const retry = el('button', 'pill', 'Повторить'); retry.onclick = load;
       node.replaceChildren(link, el('p', 'empty', `Не удалось загрузить страницу (${typeof e === 'number' ? 'код ' + e : 'нет связи или ошибка приложения'})`), retry);
@@ -442,7 +471,6 @@ function syncLyrics() {
 // фон из обложки: маленький холст растягивается на весь экран, поэтому анимация не тормозит
 function backdrop(url) {
   const canvas = $('bg'), img = new Image();
-  canvas.classList.remove('ready');
   img.onload = () => {
     if (queue[pos]?.art !== url) return;
     canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
@@ -592,9 +620,18 @@ $('device').onclick = () => {
 function openAllLiked() {
   const node = el('div'), link = el('button', 'icon back');
   icon(link, 'back'); link.setAttribute('aria-label', 'Назад'); link.onclick = back;
+  let genre = '';
   node.refresh = () => {
-    const list = el('div'); render(list, likes, 'Здесь пока нет треков');
-    node.replaceChildren(link, head({ title: 'Любимые треки', art: likes[0]?.art || 'icon.png', artist: '', tracks: likes }, 'playlist'), list);
+    const shown = likes.filter(t => !genre || t.genre === genre), list = el('div'), chips = el('div', 'tabs'), add = el('button', 'add-row');
+    render(list, shown, 'Здесь пока нет треков');
+    chips.append(...[...new Set(likes.map(t => t.genre).filter(Boolean))].slice(0, 8).map(g => {
+      const b = el('button', g === genre ? 'on' : '', g);
+      b.onclick = () => { genre = genre === g ? '' : g; node.refresh(); };
+      return b;
+    }));
+    add.append(el('i', '', '+'), el('span', '', 'Добавить треки'));
+    add.onclick = () => document.querySelector('nav [data-tab="search"]').click();
+    node.replaceChildren(link, head({ title: 'Любимые треки', art: likes[0]?.art || 'icon.png', tracks: shown, plain: true }, 'playlist'), chips, add, list);
   };
   node.refresh();
   fade(() => { stack.push({ node }); show(); });
@@ -606,6 +643,9 @@ function drawLibrary() {
   if (alpha) rows.sort((a, b) => a.title.localeCompare(b.title, 'ru'));
   const liked = { kind: 'playlist', title: 'Любимые треки' };
   box.className = grid ? 'grid' : '';
+  const sig = [grid, libFilter, likes.length, ...rows.map(r => r.id + r.art)].join();
+  if (box.dataset.sig === sig && box.children.length) return;
+  box.dataset.sig = sig;
   box.replaceChildren(...[liked, ...rows].filter(x => !libFilter || x.kind === libFilter).map(x => {
     const node = item({ art: x.art || '', title: x.title, artist: x.kind === 'artist' ? 'Исполнитель' : `Плейлист • Треков: ${likes.length}` },
       grid ? 'card lib' : 'track lib', () => x.kind === 'artist' ? open('artist', x.id) : openAllLiked());
@@ -679,7 +719,11 @@ function drawWave() {
   const by = new Map();
   heard.forEach(t => by.set(t.artist, [...(by.get(t.artist) || []), t]));
   const top = [...by.values()].sort((a, b) => b.length - a.length).slice(0, 3);
-  $('mixes').replaceChildren(...top.map((own, i) => mixCard(own, i)));
+  const sig = top.map(own => own[0].artist + own[0].art).join();
+  if ($('mixes').dataset.sig !== sig) {
+    $('mixes').dataset.sig = sig;
+    $('mixes').replaceChildren(...top.map((own, i) => mixCard(own, i)));
+  }
 }
 const TINTS = ['#cfe9ff', '#d9ccff', '#c8f5dc'];
 function mixCard(own, i) {
@@ -954,3 +998,16 @@ function popularHead(artist) {
   return row;
 }
 library();
+
+function swapArt(t) {
+  const next = new Image();
+  const apply = () => {
+    if (queue[pos]?.id !== t.id) return; // уже переключили дальше
+    $('art').src = t.art;
+    $('art').animate?.([{ opacity: .35 }, { opacity: 1 }], 350);
+    $('ambient').style.setProperty('--art', `url("${t.art}")`); $('ambient').classList.add('cover-on');
+    backdrop(t.art);
+  };
+  next.onload = next.onerror = apply;
+  next.src = t.art;
+}
