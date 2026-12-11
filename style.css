@@ -299,3 +299,30 @@ main{height:100%;min-height:0;max-width:none;overflow-y:auto;overflow-x:hidden;o
 .st-ring img{flex:none;width:68px;height:68px;border-radius:50%}.st-ring img:nth-child(2){width:96px;height:96px;margin:0 -14px;position:relative;z-index:1;border:3px solid rgba(255,255,255,.7)}
 .st-sub{display:block;margin-top:8px;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fave{flex:0 0 130px;text-align:center}.fave img{width:130px;height:130px;border-radius:50%}.fave span{display:block;margin-top:8px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ---------- плавающая панель-пилюля и мини-плеер над ней ---------- */
+:root{--dock:calc(8px + var(--safe) * .6)}
+nav,#mini{left:0;right:0;width:calc(100% - 28px);max-width:440px;margin:0 auto}
+nav{bottom:var(--dock);height:64px;padding:0 10px;align-items:center;border-radius:99px;background:rgba(26,26,28,.88);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);border:1px solid rgba(255,255,255,.08);box-shadow:0 14px 36px rgba(0,0,0,.6)}
+nav button{font-size:0;justify-content:center;height:100%;padding:0}
+nav .icon{min-width:52px;min-height:48px}nav .icon svg{width:29px;height:29px}
+#mini{bottom:calc(var(--dock) + 72px);height:62px;padding:7px 10px 7px 7px;gap:10px;border-radius:99px;background:#1c1b1e;border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 30px rgba(0,0,0,.55)}
+#mini::before{filter:blur(28px) brightness(.28)}
+#miniArt{flex:none;width:46px;height:46px;border-radius:50%}
+#mini .meta b{display:flex;flex-direction:column;font-size:0;line-height:1.3}
+#mini .meta b span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mini .meta b span:first-child{font-size:14px;color:#fff}#mini .meta b span:last-child{font-size:12px;font-weight:400}
+#mini small{display:none}
+#miniLike,#miniPlay{flex:none;min-width:40px}#miniLike svg{width:24px;height:24px}#miniPlay svg{width:24px;height:24px}
+#mini .bar{left:34px;bottom:0;width:calc((100% - 68px) * var(--pn,0));height:0}
+
+/* ---------- волна по референсу ---------- */
+.mw{margin:0 -16px;text-align:left}.mw::before{display:none}
+.mw #glyph{width:100%;height:clamp(230px,74vw,380px)}
+.mw #waveCfg{position:absolute;top:4px;right:12px;color:#fff}
+.mw-row{display:flex;align-items:center;gap:16px;padding:6px 22px 0}.mw-text{flex:1;min-width:0}
+.mw h1{margin:0;font-size:clamp(28px,8.6vw,44px);font-style:italic;font-stretch:135%;font-weight:850;letter-spacing:-.02em}
+.mw #waveInfo{width:auto;max-width:230px;min-height:0;margin-top:4px;text-align:left;font-size:15px;font-style:italic;line-height:1.3;color:#8d8d92}
+.mw #dots{justify-content:flex-start;margin:8px 0 0}
+.mw #wavePlay{flex:none;width:74px;height:74px;border-radius:50%;background:#fff;color:#000}
+.mw #wavePlay .icon{width:auto;height:auto;min-width:0;min-height:0}.mw #wavePlay svg{width:30px;height:30px;margin-left:3px}
+@media (max-height:700px){.mw #glyph{height:180px}}

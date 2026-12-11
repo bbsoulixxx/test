@@ -46,7 +46,7 @@ function prepare() {
 const playingWave = () => waveQueue && queue === waveQueue;
 function paintWave() {
   const on = playingWave() && !audio.paused;
-  icon($('wavePlay').querySelector('.icon'), on ? 'pause' : 'play');
+  icon($('wavePlay').querySelector('.icon'), on ? 'pause2' : 'tri');
   $('wavePlay').classList.toggle('on', on);
 }
 async function launch() {
@@ -67,9 +67,15 @@ async function launch() {
   waveQueue = queue = [...list]; start(0);
   describe(); prepare();
 }
+function caption() {
+  if (mood !== 'any' || tempo !== 'any') return [mood !== 'any' && `${MOODS[mood][0]} настроение`, tempo !== 'any' && `${TEMPO[tempo][0].toLowerCase()} ритм`].filter(Boolean).join(', ');
+  const h = new Date().getHours();
+  const when = h < 5 ? 'этой ночью' : h < 12 ? 'этим утром' : h < 18 ? 'этим днём' : 'этим вечером';
+  return `Что хорошо зазвучит ${when}?`;
+}
 function describe() {
   const left = Math.max(0, NEED - heard.length);
-  $('waveInfo').textContent = left ? `Прослушано ${NEED - left} из ${NEED}` : `${MOODS[mood][0]} настроение · ${TEMPO[tempo][0].toLowerCase()} ритм`;
+  $('waveInfo').textContent = left ? `Прослушано ${NEED - left} из ${NEED}` : caption();
 }
 const baseDraw = drawWave;
 let wasReady = false;

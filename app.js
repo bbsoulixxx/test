@@ -830,7 +830,7 @@ function frame(now) {
   const ctx = glyph.getContext('2d');
   ctx.setTransform(d, 0, 0, d, 0, 0);
   // под музыку — лёгкая пульсация
-  pixelEye(ctx, w, h, phase, energy * (.8 + .2 * Math.sin(now / 180)));
+  pixelEye(ctx, w, h, phase, energy * (.75 + .25 * Math.sin(now / 160)));
 }
 requestAnimationFrame(frame);
 
@@ -921,33 +921,27 @@ swipes($('mini'), $('mini'), true);
 
 // ---------- «глаз» волны из точек ----------
 function pixelEye(ctx, w, h, time, energy) {
+  // полутоновая волна: белые точки на косой сетке, гребень «Λ»
   ctx.clearRect(0, 0, w, h);
-  const step = 5, cx = w / 2, cy = h * .46, rx = Math.min(w * .46, h), ry = rx * .54;
-  const b = (time % 7) - 6.6, open = Math.abs(b) < .25 ? Math.abs(b) / .25 : 1; // моргание
-  const lx = Math.sin(time * .43) * .2 + Math.sin(time * 1.1) * .04, ly = Math.cos(time * .31) * .08;
-  for (let y = step / 2; y < h; y += step) for (let x = step / 2; x < w; x += step) {
-    const u = (x - cx) / rx, v = (y - cy) / ry;
-    const lid = (1 - u * u) * .92 * (.08 + .92 * open) - Math.abs(v);
-    const du = u - lx, dv = (v - ly) * .54, r = Math.hypot(du, dv) / .34;
-    let level = 0;
-    if (Math.abs(u) < 1 && lid > 0) {
-      const ball = Math.sqrt(Math.max(0, 1 - u * u * .8 - v * v * .6)); // объём глазного яблока
-      level = .12 + ball * .5;
-      if (r < 1) level = r < .36 ? .04 : .45 + .3 * Math.sin(Math.atan2(dv, du) * 14 + time) * r + .25 * Math.sin(r * 14 - time * 4) + energy * .2;
-      if (Math.hypot(du + .09, dv + .08) < .06) level = 1; // блик
-      level *= Math.min(1, .35 + lid * 4);
-    }
-    if (Math.abs(u) < 1.02) level = Math.max(level, .95 - Math.abs(lid) * 14); // веки
-    // расходящиеся кольца вокруг глаза
-    const far = Math.hypot(u, v * .8);
-    if (far > 1) level = Math.max(level, (.34 + energy * .3) * Math.sin(far * 13 - time * 2.2) * (1.9 - far));
-    if (level < .09) continue;
-    const size = Math.min(1, level) * (step - .6);
-    ctx.fillStyle = level > .82 ? '#ffffff' : level > .45 ? '#cdbcff' : '#7c5cd6';
-    ctx.globalAlpha = Math.min(1, .3 + level);
-    ctx.fillRect(x - size / 2, y - size / 2, size, size);
+  ctx.fillStyle = '#fff';
+  const step = 6, row = 5.2;
+  const apex = Math.sin(time * .35) * .1 - .06;
+  const amp = .035 + energy * .06;
+  ctx.beginPath();
+  for (let j = 0, y = 3; y < h; y += row, j++) for (let x = (j % 2) * step / 2 + 2; x < w; x += step) {
+    const u = x / w * 2 - 1, d = u - apex;
+    const crest = h * (.25 + .62 * (Math.sqrt(d * d + .05) - .22))
+      + Math.sin(u * 3.4 - time * 1.3) * h * amp + Math.sin(u * 7 + time * 2.1) * h * amp * .35;
+    const thick = h * (.17 + .04 * Math.sin(u * 2 + time * .8) + energy * .025);
+    const q = (y - crest) / thick;
+    const level = Math.exp(-q * q * (q < 0 ? 2.4 : 1.1)) * Math.max(0, 1 - Math.pow(Math.abs(u), 5))
+      * (.88 + .12 * Math.sin(u * 5 + y * .04 - time * 1.8));
+    const r = level * 2.75;
+    if (r < .35) continue;
+    ctx.moveTo(x + r, y);
+    ctx.arc(x, y, r, 0, Math.PI * 2);
   }
-  ctx.globalAlpha = 1;
+  ctx.fill();
 }
 
 // ---------- блоки главной: плитки, станции, любимые исполнители ----------
@@ -1138,3 +1132,14 @@ function trackMenu(t) {
   wrap.append(card);
   document.body.append(wrap);
 }
+
+// ---------- плавающий мини-плеер: сердце и простой значок play ----------
+ICON.tri = wrap('fill', '0 0 24 24', '<path d="M7 4.9c0-1.1 1.2-1.8 2.2-1.2l11 6.6c.9.6.9 2 0 2.6l-11 6.9c-1 .6-2.2-.1-2.2-1.2Z"/>');
+const miniState = () => icon($('miniPlay'), audio.paused ? 'tri' : 'pause2');
+ICON.pause2 = wrap('fill', '0 0 24 24', '<rect x="6" y="4" width="4.2" height="16" rx="1.4"/><rect x="13.8" y="4" width="4.2" height="16" rx="1.4"/>');
+const miniHeart = () => icon($('miniLike'), queue[pos] && liked() ? 'heartFilled' : 'heart');
+const basePaint = paintLike;
+paintLike = function () { basePaint(); miniHeart(); };
+audio.addEventListener('play', miniState);
+audio.addEventListener('pause', miniState);
+miniState(); miniHeart();
