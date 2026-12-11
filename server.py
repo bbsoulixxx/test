@@ -110,7 +110,7 @@ app.add_routes([web.get("/manifest.json", manifest), web.get("/install.js", page
                 web.get("/sw.js", page("sw.js")), web.get("/icon-192.png", page("icon-192.png")),
                 web.get("/icon-512.png", page("icon-512.png")),
                 web.post("/api/auth/{action:register|login}", store.account),
-                web.get("/auth.js", page("auth.js")),
+                web.get("/auth.js", page("auth.js")), web.get("/wave.js", page("wave.js")),
                 web.get("/api/state", store.get_state), web.put("/api/state", store.put_state),
                 web.get("/icon.png", page("icon.png"))])
 app.on_response_prepare.append(no_cache)

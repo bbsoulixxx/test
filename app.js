@@ -992,6 +992,56 @@ function drawHome() {
   $('stationsBox').hidden = $('favesBox').hidden = !list.length;
 }
 
+// ---------- значок медиатеки: папка с разрезом и сердцем ----------
+const TOP = 'M4 7.5V6a3 3 0 0 1 3-3h2.5l2 2H17a3 3 0 0 1 3 2.5Z';
+const BODY = 'M3 11a1.5 1.5 0 0 1 1.5-1.5h15A1.5 1.5 0 0 1 21 11v6a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z';
+const HEARTH = 'M12 18.2s-3.6-2-3.6-4.3c0-1.9 2.400-2.5 3.6-.9 1.2-1.6 3.6-1 3.6.9 0 2.3-3.6 4.3-3.6 4.3Z';
+ICON.library = wrap('stroke', '0 0 24 24', `<path d="${TOP}"/><path d="${BODY}"/><path d="${HEARTH}"/>`);
+ICON.libraryFilled = ICON.folderHeart = wrap('fill', '0 0 24 24', `<path d="${TOP}"/><path fill-rule="evenodd" d="${BODY}${HEARTH}"/>`);
+ICON.tune = wrap('stroke', '0 0 24 24', '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/>');
+icon($('waveCfg'), 'tune');
+paintNav();
+
+// ---------- окно настройки волны ----------
+const STYLES = { 'hip hop': ['Хип-хоп', /hip|rap|рэп|trap/i], pop: ['Поп', /pop|поп/i], electronic: ['Электроника', /electro|house|techno|edm/i], rock: ['Рок', /rock|рок|punk|metal/i], phonk: ['Фонк', /phonk|фонк/i] };
+const styles = new Set();
+async function sheet(open) {
+  const box = $('sheet');
+  if (open) { box.hidden = false; box.classList.add('out'); void box.offsetWidth; box.classList.remove('out'); }
+  else { box.classList.add('out'); await wait(250); box.hidden = true; }
+}
+$('chipsStyle').replaceChildren(...Object.entries(STYLES).map(([k, [label]]) => {
+  const b = el('button', '', label);
+  b.onclick = () => b.classList.toggle('on', !styles.delete(k) && !!styles.add(k));
+  return b;
+}));
+$('sheetDone').onclick = () => sheet(false);
+$('sheet').onclick = e => { if (e.target === $('sheet')) sheet(false); };
+
+// ---------- отдельные страницы, подписки, все треки артиста ----------
+function subPage(fill) {
+  const node = el('div'), link = el('button', 'icon back'), wheel = loader();
+  icon(link, 'back'); link.setAttribute('aria-label', 'Назад'); link.onclick = back;
+  node.append(link, wheel);
+  fade(() => { stack.push({ node }); show(); });
+  Promise.resolve(fill(node)).catch(() => node.append(el('p', 'empty', 'Не удалось загрузить'))).finally(() => wheel.remove());
+}
+function followButton(a) {
+  const b = el('button', 'follow');
+  const paint = () => b.textContent = follows.some(x => x.id === a.id) ? 'Вы подписаны' : 'Подписаться';
+  b.onclick = () => {
+    follows = follows.some(x => x.id === a.id) ? follows.filter(x => x.id !== a.id) : [{ id: a.id, name: a.name, art: a.art }, ...follows];
+    save('follows', follows); push(); paint(); drawLibrary();
+  };
+  paint();
+  return b;
+}
+function popularHead(artist) {
+  const row = el('div', 'row'), all = el('button', 'tool', 'Показать все');
+  all.onclick = () => openTracks(artist);
+  row.append(el('h2', '', 'Популярные треки'), all);
+  return row;
+}
 library();
 
 function swapArt(t) {
